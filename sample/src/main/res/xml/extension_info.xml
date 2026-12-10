@@ -1,0 +1,29 @@
+<xcadey-extension id="ride-state-sample" mapLayer="true" fitFile="true">
+    <bonus-action id="record-fuel" label="记录补给" />
+    <bonus-action id="open-settings" label="打开扩展设置" />
+    <notification-action id="notice-detail" activity="com.xcadey.sdk.sample.SampleNotificationActivity" />
+    <notification-action id="notice-updated" activity="com.xcadey.sdk.sample.SampleNotificationUpdateActivity" />
+    <field-stream id="paired-sample">
+        <value name="sample-seconds" unit="s" />
+        <value name="sample-power" unit="W" />
+    </field-stream>
+    <data-field id="ride-seconds" label="Ride seconds" unit="s"
+        description="Elapsed time in the current ride"
+        icon="@android:drawable/ic_menu_recent_history"
+        textSizeSp="26" alignment="left" inputs="elapsedSeconds" preview="42" shareable="true" />
+    <data-field id="ride-timer-card" label="Ride timer card" graphical="true" decimals="1"
+        description="Elapsed time as an adaptive timer card"
+        icon="@android:drawable/ic_menu_recent_history"
+        textSizeSp="24" alignment="right" showHeader="true" showBorder="true"
+        inputs="elapsedSeconds" />
+    <data-field id="power-per-heartbeat" label="Power per heartbeat" unit="W/bpm" decimals="2"
+        description="Current watts divided by heart rate"
+        textSizeSp="24" alignment="right" showHeader="false" showBorder="false"
+        inputs="powerWatts,heartRateBpm" preview="1.23" />
+    <data-field id="numeric-elapsed" label="Elapsed display demo" unit="s" decimals="1"
+        description="Switches to duration, shows a waiting status, then restores the value"
+        textSizeSp="24" inputs="elapsedSeconds" preview="42" />
+    <data-field id="numeric-speed" label="Simulated speed demo" unit="m/s" decimals="1"
+        description="Shows a fixed 7.5 m/s in the rider's preferred units"
+        textSizeSp="24" inputs="elapsedSeconds" preview="7.5" />
+</xcadey-extension>

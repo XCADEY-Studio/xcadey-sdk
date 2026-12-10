@@ -1,0 +1,46 @@
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/dashboard_background"
+    android:fitsSystemWindows="true">
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="16dp">
+        <TextView
+            style="@style/DashboardValue"
+            android:text="@string/dashboard_name"
+            android:textSize="24sp" />
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:lineSpacingExtra="4dp"
+            android:text="@string/dashboard_setup"
+            android:textColor="@color/dashboard_text"
+            android:textSize="14sp" />
+        <TextView
+            style="@style/DashboardLabel"
+            android:layout_marginTop="16dp"
+            android:layout_marginBottom="8dp"
+            android:text="@string/dashboard_preview_label"
+            android:textColor="@color/dashboard_accent" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content">
+            <Button
+                android:id="@+id/preview_dashboard"
+                android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                android:text="@string/dashboard_preview_all" />
+            <Button
+                android:id="@+id/preview_large_speed"
+                android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                android:text="@string/large_speed_name" />
+        </LinearLayout>
+        <ImageView
+            android:id="@+id/dashboard_preview"
+            android:layout_width="match_parent"
+            android:layout_height="365dp"
+            android:scaleType="fitCenter"
+            android:contentDescription="@string/dashboard_preview_label" />
+    </LinearLayout>
+</ScrollView>

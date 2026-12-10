@@ -1,0 +1,30 @@
+<resources>
+    <string name="dashboard_name">自定义骑行仪表盘</string>
+    <string name="dashboard_setup">在活动模式中打开「数据页面 → 布局 → 扩展布局」，选一套布局。点任意数据格，可更换为码表提供的骑行字段。</string>
+    <string name="dashboard_preview_label">布局预览 · 示例数据</string>
+    <string name="dashboard_preview_all">仪表盘</string>
+    <string name="large_speed_name">大字速度页</string>
+
+    <color name="dashboard_background">#0A1521</color>
+    <color name="dashboard_text">#F1FBFF</color>
+    <color name="dashboard_muted">#B7CAD8</color>
+    <color name="dashboard_accent">#6DEBC2</color>
+
+    <style name="DashboardLabel">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:textColor">@color/dashboard_muted</item>
+        <item name="android:textSize">12sp</item>
+    </style>
+    <style name="DashboardValue">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:textColor">@color/dashboard_text</item>
+        <item name="android:textSize">29sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+</resources>

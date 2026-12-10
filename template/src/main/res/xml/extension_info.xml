@@ -1,0 +1,4 @@
+<xcadey-extension id="starter-ride-extension">
+    <data-field id="ride-seconds" label="Starter ride seconds" unit="s"
+        inputs="elapsedSeconds" preview="42" />
+</xcadey-extension>

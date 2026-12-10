@@ -1,0 +1,37 @@
+<resources>
+    <string name="xcadey_host_publish_named_fields">Allow sharing multi-value field streams</string>
+    <string name="xcadey_host_read_named_fields">Allow reading shared multi-value field streams</string>
+    <string name="xcadey_host_publish_field_streams">Allow sharing opt-in fields with extensions</string>
+    <string name="xcadey_host_read_field_streams">Allow reading shared extension fields</string>
+    <string name="xcadey_host_ride_ui">Allow changing ride pages and using ride panels</string>
+    <string name="xcadey_host_bonus_actions">Allow extension shortcuts</string>
+    <string name="xcadey_host_title">Ride extensions</string>
+    <string name="xcadey_host_empty">No compatible extensions installed.</string>
+    <string name="xcadey_host_extension_identity">%1$s\n%2$s</string>
+    <string name="xcadey_host_enable">Allow ride state access</string>
+    <string name="xcadey_host_enable_fields">Allow ride state and data fields</string>
+    <string name="xcadey_host_live_ride">Allow live metrics, laps and ride page</string>
+    <string name="xcadey_host_rider_profile">Allow access to rider profile</string>
+    <string name="xcadey_host_bikes">Allow access to saved bikes</string>
+    <string name="xcadey_host_saved_sensors">Allow access to saved sensors</string>
+    <string name="xcadey_host_control">Allow ride and display control</string>
+    <string name="xcadey_host_reminders">Allow alerts, sounds and notifications</string>
+    <string name="xcadey_host_network">Allow network requests</string>
+    <string name="xcadey_host_location">Allow access to ride location</string>
+    <string name="xcadey_host_navigation">Allow access to ride navigation, routes and map zoom</string>
+    <string name="xcadey_host_map_zoom">Allow reading the ride map zoom level</string>
+    <string name="xcadey_host_map">Allow map controls and overlays</string>
+    <string name="xcadey_host_extension_sensors">Allow extension sensors</string>
+    <string name="xcadey_host_radios">Allow Bluetooth and ANT resource requests</string>
+    <string name="xcadey_host_pois">Allow access to saved points of interest</string>
+    <string name="xcadey_host_fit">Allow writing FIT developer data</string>
+    <string name="xcadey_host_device_info">Allow access to device model and software versions</string>
+    <string name="xcadey_host_active_profile">Allow access to the active ride profile</string>
+    <string name="xcadey_host_ride_workout">Allow reading current workout progress and targets</string>
+    <string name="xcadey_host_device_serial">Allow access to the hardware serial number</string>
+    <string name="xcadey_host_wallpaper">Allow changing the launcher wallpaper</string>
+    <string name="xcadey_host_audio_settings">Allow access to audio alert settings</string>
+    <string name="xcadey_host_notifications">Extension notifications</string>
+    <string name="xcadey_host_disable">Revoke ride state access</string>
+    <string name="xcadey_host_enable_failed">Could not enable the extension. Check its version.</string>
+</resources>

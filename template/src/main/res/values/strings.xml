@@ -1,0 +1,7 @@
+<resources>
+    <string name="app_name">XCADEY Ride Extension</string>
+    <string name="connection_status">Host connection %1$s</string>
+    <string name="ride_status">Ride state %1$s</string>
+    <string name="mark_ride">Add FIT marker</string>
+    <string name="marker_result">FIT marker result %1$s</string>
+</resources>

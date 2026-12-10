@@ -1,0 +1,32 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <queries>
+        <package android:name="${hostPackage}" />
+    </queries>
+    <application android:label="XCADEY SDK Sample" android:theme="@android:style/Theme.Material.Light.NoActionBar">
+        <activity android:name=".SampleSettingsActivity" android:exported="false" />
+        <activity android:name=".SampleNotificationActivity" android:exported="true"
+            android:permission="${hostPackage}.permission.BIND_XCADEY_EXTENSION" />
+        <activity android:name=".SampleNotificationUpdateActivity" android:exported="true"
+            android:permission="${hostPackage}.permission.BIND_XCADEY_EXTENSION" />
+        <activity
+            android:name=".SampleActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <service
+            android:name=".SampleExtension"
+            android:exported="true"
+            android:label="SDK ride state sample"
+            android:permission="${hostPackage}.permission.BIND_XCADEY_EXTENSION">
+            <intent-filter>
+                <action android:name="com.xcadey.sdk.action.EXTENSION" />
+            </intent-filter>
+            <meta-data
+                android:name="com.xcadey.sdk.EXTENSION_INFO"
+                android:resource="@xml/extension_info" />
+        </service>
+    </application>
+</manifest>

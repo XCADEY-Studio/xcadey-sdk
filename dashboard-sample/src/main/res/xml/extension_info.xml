@@ -1,0 +1,40 @@
+<xcadey-extension id="ride-dashboard">
+    <ride-layout
+        id="dashboard-page"
+        label="@string/dashboard_name"
+        preview="@drawable/dashboard_thumbnail"
+        rows="2:1;1:1,1;1:1,1;1:1,1"
+        defaults="speed,time,distance,power,cadence,heartRate,lapTime">
+        <cell index="0" backgroundColor="#123630" cornerRadius="18"
+            showBorder="true" borderColor="#61DBAC" borderWidth="2"
+            labelColor="#A8FFDD" valueColor="#F1FFF8"
+            labelSizeSp="17" valueSizeSp="60" alignment="center" />
+        <cell index="1" backgroundColor="#DFCDFD" showBorder="false"
+            cornerRadius="10" labelSizeSp="13" valueSizeSp="34" alignment="left" />
+        <cell index="2" backgroundColor="#C8F5E2" showBorder="false"
+            cornerRadius="10" labelSizeSp="13" valueSizeSp="34" alignment="right" />
+        <cell index="3" backgroundColor="#412654" showBorder="false"
+            cornerRadius="10" labelSizeSp="13" valueSizeSp="34" alignment="left" />
+        <cell index="4" backgroundColor="#183249" showBorder="false"
+            cornerRadius="10" labelSizeSp="13" valueSizeSp="34" alignment="right" />
+        <cell index="5" backgroundColor="#54312B" showBorder="false"
+            cornerRadius="10" labelSizeSp="13" valueSizeSp="34" alignment="left" />
+        <cell index="6" backgroundColor="#1C3C3B" showBorder="false"
+            cornerRadius="10" labelSizeSp="13" valueSizeSp="34" alignment="right" />
+    </ride-layout>
+    <ride-layout
+        id="large-speed-page"
+        label="@string/large_speed_name"
+        preview="@drawable/large_speed_thumbnail"
+        rows="3:1;1:1"
+        defaults="speed,time">
+        <cell index="0" backgroundColor="#123630"
+            showBorder="true" borderColor="#61DBAC" borderWidth="3"
+            cornerRadius="20" shadowBlur="8" shadowColor="#550A2120"
+            labelColor="#A8FFDD" valueColor="#F1FFF8"
+            labelSizeSp="20" valueSizeSp="84" labelAlignment="left" alignment="right" />
+        <cell index="1" backgroundColor="#DFCDFD" showBorder="false"
+            cornerRadius="12" labelSizeSp="13" valueSizeSp="34"
+            labelAlignment="right" alignment="left" />
+    </ride-layout>
+</xcadey-extension>

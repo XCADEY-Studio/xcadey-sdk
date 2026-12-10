@@ -1,0 +1,36 @@
+<resources>
+    <string name="xcadey_host_publish_named_fields">允许发布多值字段流</string>
+    <string name="xcadey_host_read_named_fields">允许读取多值字段流</string>
+    <string name="xcadey_host_publish_field_streams">允许向其他扩展共享字段</string>
+    <string name="xcadey_host_read_field_streams">允许读取其他扩展共享的字段</string>
+    <string name="xcadey_host_bonus_actions">允许扩展快捷动作</string>
+    <string name="xcadey_host_ride_ui">允许切换骑行页面和操作骑行面板</string>
+    <string name="xcadey_host_title">骑行扩展</string>
+    <string name="xcadey_host_empty">尚未安装兼容的扩展。</string>
+    <string name="xcadey_host_enable">允许读取骑行状态</string>
+    <string name="xcadey_host_enable_fields">允许读取骑行状态及字段所需数据</string>
+    <string name="xcadey_host_live_ride">允许订阅实时指标、计圈和骑行页面</string>
+    <string name="xcadey_host_rider_profile">允许读取骑手资料</string>
+    <string name="xcadey_host_bikes">允许读取车辆配置</string>
+    <string name="xcadey_host_saved_sensors">允许读取已保存传感器</string>
+    <string name="xcadey_host_control">允许控制骑行和屏幕</string>
+    <string name="xcadey_host_reminders">允许显示提醒、提示音和通知</string>
+    <string name="xcadey_host_network">允许发送网络请求</string>
+    <string name="xcadey_host_location">允许读取骑行定位</string>
+    <string name="xcadey_host_navigation">允许读取导航、所选路线和地图缩放状态</string>
+    <string name="xcadey_host_map_zoom">允许读取骑行地图缩放级别</string>
+    <string name="xcadey_host_map">允许控制地图和绘制图层</string>
+    <string name="xcadey_host_extension_sensors">允许接入扩展传感器</string>
+    <string name="xcadey_host_radios">允许申请蓝牙和 ANT 资源</string>
+    <string name="xcadey_host_pois">允许读取收藏地点</string>
+    <string name="xcadey_host_fit">允许写入 FIT 扩展数据</string>
+    <string name="xcadey_host_device_info">允许读取设备型号和软件版本</string>
+    <string name="xcadey_host_active_profile">允许读取当前活动模式配置</string>
+    <string name="xcadey_host_ride_workout">允许读取当前训练进度和目标</string>
+    <string name="xcadey_host_device_serial">允许读取硬件序列号</string>
+    <string name="xcadey_host_wallpaper">允许更改首页壁纸</string>
+    <string name="xcadey_host_audio_settings">允许读取音频提醒设置</string>
+    <string name="xcadey_host_notifications">扩展通知</string>
+    <string name="xcadey_host_disable">撤销骑行状态授权</string>
+    <string name="xcadey_host_enable_failed">无法启用扩展，请检查扩展版本。</string>
+</resources>
