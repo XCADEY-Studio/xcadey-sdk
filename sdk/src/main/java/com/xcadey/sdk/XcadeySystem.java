@@ -8,6 +8,7 @@ import android.os.Handler;
 import android.os.Bundle;
 import android.os.IBinder;
 import android.os.Looper;
+import android.os.ParcelFileDescriptor;
 import android.os.RemoteException;
 
 import com.xcadey.sdk.internal.IRideStateListener;
@@ -316,6 +317,65 @@ public final class XcadeySystem {
         return operate(Wire.UPDATE_MAP_OVERLAYS, payload, callback);
     }
 
+    /**
+     * Installs or replaces an offline Mapsforge overlay (map file v3-v5 plus its render theme) drawn above the
+     * base map. The host copies both files, so the overlay stays available offline and while this extension is
+     * not running. Reusing an ID replaces that overlay. Requires the map grant and protocol 1.59. The
+     * descriptors are only read during the call; this method closes neither.
+     */
+    public Operation setMapOverlayFile(String id, String label, ParcelFileDescriptor mapFile,
+            ParcelFileDescriptor renderTheme, Consumer<OperationResult> callback) {
+        requireMainThread();
+        Objects.requireNonNull(callback);
+        if (!Wire.validMapOverlayId(id) || mapFile == null || renderTheme == null) return invalidRequest(callback);
+        if (mapFile.getStatSize() > Wire.MAX_MAP_OVERLAY_FILE_BYTES
+                || renderTheme.getStatSize() > Wire.MAX_MAP_THEME_BYTES) {
+            callback.accept(new OperationResult(OperationResult.Status.TOO_LARGE, null));
+            return () -> {};
+        }
+        Bundle payload = new Bundle();
+        payload.putString("id", id);
+        payload.putString("label", label);
+        payload.putParcelable("map", mapFile);
+        payload.putParcelable("theme", renderTheme);
+        return operate(Wire.SET_MAP_OVERLAY_FILE, payload, callback);
+    }
+
+    /** Removes one of this extension's overlay files. Safe to repeat. */
+    public Operation removeMapOverlayFile(String id, Consumer<OperationResult> callback) {
+        requireMainThread();
+        Objects.requireNonNull(callback);
+        if (!Wire.validMapOverlayId(id)) return invalidRequest(callback);
+        Bundle payload = new Bundle();
+        payload.putString("id", id);
+        return operate(Wire.REMOVE_MAP_OVERLAY_FILE, payload, callback);
+    }
+
+    /** Lists this extension's overlay files in {@link OperationResult#mapOverlayFiles()}. */
+    public Operation listMapOverlayFiles(Consumer<OperationResult> callback) {
+        return operate(Wire.LIST_MAP_OVERLAY_FILES, new Bundle(), callback);
+    }
+
+    /**
+     * Offers a GPX course to the rider. The host shows its name, distance and climb; the result is OK when the
+     * rider saves it to Courses and CANCELLED when they decline. Only while no ride is active. Requires the map
+     * grant and protocol 1.59. The descriptor is only read during the call; this method doesn't close it.
+     */
+    public Operation importCourse(String suggestedName, ParcelFileDescriptor gpxCourse,
+            Consumer<OperationResult> callback) {
+        requireMainThread();
+        Objects.requireNonNull(callback);
+        if (gpxCourse == null) return invalidRequest(callback);
+        if (gpxCourse.getStatSize() > Wire.MAX_COURSE_BYTES) {
+            callback.accept(new OperationResult(OperationResult.Status.TOO_LARGE, null));
+            return () -> {};
+        }
+        Bundle payload = new Bundle();
+        payload.putString("name", suggestedName);
+        payload.putParcelable("course", gpxCourse);
+        return operate(Wire.IMPORT_COURSE, payload, callback);
+    }
+
     /** Opens a host map pin for the rider to preview, save, or use as a destination. */
     public Operation launchPinDrop(MapCoordinate point, String suggestedName,
             Consumer<OperationResult> callback) {
@@ -377,7 +437,8 @@ public final class XcadeySystem {
         requireMainThread();
         Objects.requireNonNull(callback);
         Binding current = binding;
-        int required = operation == Wire.UPDATE_MAP_OVERLAYS
+        int required = Wire.isMapFileAction(operation) ? Wire.MAP_FILE_MINOR
+                : operation == Wire.UPDATE_MAP_OVERLAYS
                 ? (payload.getBoolean("includesPolyline") ? Wire.MAP_LAYER_MINOR : Wire.MAP_OVERLAY_BATCH_MINOR)
                 : operation == Wire.WRITE_FIT_ALERT_EVENT ? Wire.FIT_ALERT_EVENT_MINOR
                 : operation == Wire.WRITE_FIT_PHYSIOLOGY ? Wire.FIT_PHYSIOLOGY_MINOR
