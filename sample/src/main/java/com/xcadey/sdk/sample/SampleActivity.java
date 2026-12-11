@@ -11,6 +11,7 @@ import android.graphics.Path;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.ParcelFileDescriptor;
 import android.util.Log;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
@@ -55,6 +56,10 @@ import com.xcadey.sdk.SavedPoi;
 import com.xcadey.sdk.XcadeySystem;
 
 import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.util.EnumSet;
 import java.util.Arrays;
 import java.util.Collections;
@@ -367,6 +372,12 @@ public final class SampleActivity extends Activity implements XcadeySystem.Liste
                         Log.i("XcadeySdkSample", "launchPinDrop=" + result.status());
                         operationFinished(result);
                     }));
+            addAction(places, "Course check", this::importSampleCourse);
+            addAction(places, "Overlay list", () -> system.listMapOverlayFiles(result -> {
+                Log.i("XcadeySdkSample", "listMapOverlayFiles=" + result.status() + " "
+                        + result.mapOverlayFiles().size());
+                operationFinished(result);
+            }));
             content.addView(places);
             content.addView(navigationText);
             content.addView(locationText);
@@ -397,6 +408,33 @@ public final class SampleActivity extends Activity implements XcadeySystem.Liste
                 system.releaseRadio(ExtensionRadio.ANT, "serial", released -> logRadio("antRelease", released));
             }
         });
+    }
+
+    /** Writes a short GPX loop to the cache and offers it to the rider as a course. */
+    private void importSampleCourse() {
+        StringBuilder gpx = new StringBuilder("<gpx xmlns=\"http://www.topografix.com/GPX/1/1\" version=\"1.1\">"
+                + "<trk><name>SDK course QA</name><trkseg>");
+        for (int index = 0; index <= 36; index++) {
+            double angle = Math.toRadians(index * 10);
+            gpx.append(String.format(Locale.US, "<trkpt lat=\"%.6f\" lon=\"%.6f\"><ele>%.1f</ele></trkpt>",
+                    23.1291 + 0.01 * Math.sin(angle), 113.2644 + 0.01 * Math.cos(angle), 20 + 15 * Math.sin(angle)));
+        }
+        gpx.append("</trkseg></trk></gpx>");
+        File course = new File(getCacheDir(), "sdk-course-qa.gpx");
+        try (FileOutputStream output = new FileOutputStream(course)) {
+            output.write(gpx.toString().getBytes(StandardCharsets.UTF_8));
+        } catch (IOException failed) {
+            Log.w("XcadeySdkSample", "importCourse", failed);
+            return;
+        }
+        try (ParcelFileDescriptor file = ParcelFileDescriptor.open(course, ParcelFileDescriptor.MODE_READ_ONLY)) {
+            system.importCourse(null, file, result -> {
+                Log.i("XcadeySdkSample", "importCourse=" + result.status());
+                operationFinished(result);
+            });
+        } catch (IOException failed) {
+            Log.w("XcadeySdkSample", "importCourse", failed);
+        }
     }
 
     private void logRadio(String action, OperationResult result) {

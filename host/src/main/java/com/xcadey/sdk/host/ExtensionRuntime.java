@@ -672,6 +672,23 @@ public final class ExtensionRuntime {
         return operations.background.path();
     }
 
+    /**
+     * Overlay files installed by extensions that still hold the map grant, for the ride and course maps. Each
+     * item has owner, id, label, mapPath (Mapsforge map), themePath (its render theme) and updatedMillis. Draw
+     * each above the base map in its own transparent layer. Call from the host main thread.
+     */
+    public List<Map<String, Object>> mapOverlayFiles() {
+        return operations.mapFiles.describe(owner -> {
+            ExtensionCatalog.Entry entry = catalog.find(owner);
+            return entry != null && hasOperationAccess(entry, Wire.PERMISSION_MAP);
+        });
+    }
+
+    /** Runs on the main thread whenever an extension adds, replaces or removes an overlay file. */
+    public void observeMapOverlayFiles(Runnable observer) { operations.mapFiles.observe(observer); }
+
+    public void removeMapOverlayFilesObserver(Runnable observer) { operations.mapFiles.unobserve(observer); }
+
     public void observeLauncherBackground(Consumer<String> observer) {
         operations.background.register(observer);
     }
@@ -742,7 +759,10 @@ public final class ExtensionRuntime {
             if (!enabled && permission == Wire.PERMISSION_MAP && operationUi != null) {
                 operationUi.clearMapOverlays(entry.packageName());
             }
-            if (!enabled && permission == Wire.PERMISSION_MAP) bonusActions.cancelRevoked(entry.packageName());
+            if (!enabled && permission == Wire.PERMISSION_MAP) {
+                bonusActions.cancelRevoked(entry.packageName());
+                operations.mapFiles.clear(entry.packageName());
+            }
             if (!enabled && permission == Wire.PERMISSION_EXTENSION_SENSORS && extensionDevices != null) {
                 extensionDevices.revoke(entry.packageName());
             }
@@ -765,6 +785,7 @@ public final class ExtensionRuntime {
         if (result == null) return;
         if (!ownsEnabledPackage(uid, packageName)) {
             ExtensionOperations.respond(result, Status.DENIED, null);
+            ExtensionMapFiles.closeUnclaimed(operation, payload);
             return;
         }
         main.post(() -> {
@@ -774,6 +795,8 @@ public final class ExtensionRuntime {
             } else {
                 operations.perform(entry, operation, payload == null ? Bundle.EMPTY : payload, result);
             }
+            // Map file operations take the descriptors they read; close the ones a refused request carried.
+            ExtensionMapFiles.closeUnclaimed(operation, payload);
         });
     }
 
@@ -836,6 +859,7 @@ public final class ExtensionRuntime {
             bonusActions.grantChanged(packageName, true);
             if (operationUi != null) operationUi.clearMapOverlays(packageName);
             operations.background.clear(packageName);
+            operations.mapFiles.clear(packageName);
             if (extensionDevices != null) extensionDevices.revoke(packageName);
             radios.revoke(packageName);
             fields.revoke(packageName);

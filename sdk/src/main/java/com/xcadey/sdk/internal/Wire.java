@@ -3,7 +3,8 @@ package com.xcadey.sdk.internal;
 /** Stable identifiers used by the Android services on both sides of the SDK. */
 public final class Wire {
     public static final int PROTOCOL_MAJOR = 1;
-    public static final int PROTOCOL_MINOR = 58;
+    public static final int PROTOCOL_MINOR = 59;
+    public static final int MAP_FILE_MINOR = 59;
     public static final int HEART_RATE_RESERVE_METRICS_MINOR = 58;
     public static final int SOLAR_RIDE_METRICS_MINOR = 54;
     public static final int LOCAL_CLOCK_MINOR = 53;
@@ -150,6 +151,10 @@ public final class Wire {
     public static final int LAUNCH_CLASSIFIED_PIN_DROP = 44;
     public static final int WRITE_FIT_EBIKE_METRIC = 45;
     public static final int WRITE_FIT_AVERAGE_PEDALING_METRIC = 46;
+    public static final int SET_MAP_OVERLAY_FILE = 47;
+    public static final int REMOVE_MAP_OVERLAY_FILE = 48;
+    public static final int LIST_MAP_OVERLAY_FILES = 49;
+    public static final int IMPORT_COURSE = 50;
 
     public static final int FIT_LEFT_TORQUE_EFFECTIVENESS_FIELD = 43;
     public static final int FIT_RIGHT_TORQUE_EFFECTIVENESS_FIELD = 44;
@@ -180,6 +185,10 @@ public final class Wire {
     public static final int MAX_MAP_BATCH_ICON_BYTES = 128 * 1024;
     public static final int MAX_MAP_LINE_WIDTH_DP = 24;
     public static final int MAX_HTTP_BYTES = 100 * 1024;
+    public static final long MAX_MAP_OVERLAY_FILE_BYTES = 256L * 1024 * 1024;
+    public static final int MAX_MAP_THEME_BYTES = 1024 * 1024;
+    public static final int MAX_MAP_OVERLAY_FILES = 8;
+    public static final int MAX_COURSE_BYTES = 10 * 1024 * 1024;
     public static final String HOST_PACKAGE = "com.xcadey.bike_computer";
     public static final String HOST_SERVICE = "com.xcadey.sdk.host.XcadeyHostService";
     public static final String HOST_ACTION = "com.xcadey.sdk.action.HOST";
@@ -217,6 +226,15 @@ public final class Wire {
 
     public static boolean isRidePanelAction(int operation) {
         return operation == BACK_IN_RIDE_PANEL || operation == CONFIRM_IN_RIDE_PANEL;
+    }
+
+    public static boolean isMapFileAction(int operation) {
+        return operation >= SET_MAP_OVERLAY_FILE && operation <= IMPORT_COURSE;
+    }
+
+    /** Overlay IDs are file-name safe so the host can store each overlay under its own folder. */
+    public static boolean validMapOverlayId(String id) {
+        return id != null && id.matches("[A-Za-z0-9._-]{1,64}") && !id.startsWith(".");
     }
 
     public static boolean isStyledRideAlert(int operation) {

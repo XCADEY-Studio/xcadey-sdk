@@ -75,4 +75,19 @@ public final class ExtensionOperationStateTest {
             }
         }
     }
+
+    @Test
+    public void mapFilesUseTheMapGrantAndCourseImportWaitsForAnIdleRide() {
+        for (int operation = Wire.SET_MAP_OVERLAY_FILE; operation <= Wire.IMPORT_COURSE; operation++) {
+            assertEquals(Wire.PERMISSION_MAP, ExtensionOperations.permission(operation));
+            assertTrue(Wire.isMapFileAction(operation));
+        }
+        assertTrue(ExtensionOperations.rideAllows(Wire.SET_MAP_OVERLAY_FILE, RideState.RECORDING));
+        assertTrue(ExtensionOperations.rideAllows(Wire.LIST_MAP_OVERLAY_FILES, RideState.PAUSED_MANUALLY));
+        assertTrue(ExtensionOperations.rideAllows(Wire.IMPORT_COURSE, RideState.IDLE));
+        assertFalse(ExtensionOperations.rideAllows(Wire.IMPORT_COURSE, RideState.RECORDING));
+        assertFalse(Wire.validMapOverlayId(".hidden"));
+        assertFalse(Wire.validMapOverlayId("a/b"));
+        assertTrue(Wire.validMapOverlayId("trailforks-spain_v2.1"));
+    }
 }

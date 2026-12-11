@@ -36,6 +36,8 @@ final class ExtensionOperations {
     private final ExtensionHttp http;
     private final ExtensionNotifications notifications;
     final LauncherBackground background;
+    final ExtensionMapFiles mapFiles;
+    private final ExtensionCourseImport courses;
     private boolean beepAllowed = true;
     private final Map<IBinder, Pending> pending = new HashMap<>();
     private final Map<String, Long> lastReminder = new HashMap<>();
@@ -52,6 +54,8 @@ final class ExtensionOperations {
         this.http = new ExtensionHttp(context, relay);
         this.notifications = notifications;
         this.background = new LauncherBackground(context);
+        this.mapFiles = new ExtensionMapFiles(context);
+        this.courses = new ExtensionCourseImport(context);
     }
 
     static int permission(int operation) {
@@ -87,6 +91,10 @@ final class ExtensionOperations {
             case Wire.UPDATE_MAP_OVERLAYS:
             case Wire.LAUNCH_PIN_DROP:
             case Wire.LAUNCH_CLASSIFIED_PIN_DROP:
+            case Wire.SET_MAP_OVERLAY_FILE:
+            case Wire.REMOVE_MAP_OVERLAY_FILE:
+            case Wire.LIST_MAP_OVERLAY_FILES:
+            case Wire.IMPORT_COURSE:
                 return Wire.PERMISSION_MAP;
             case Wire.WRITE_FIT_RECORD:
             case Wire.WRITE_FIT_SESSION:
@@ -137,11 +145,16 @@ final class ExtensionOperations {
         }
         pending.put(key, request);
         request.deadline = () -> stop(request, Status.TIMEOUT);
-        main.postDelayed(request.deadline, kind == Wire.HTTP_REQUEST ? 31_000 : 4_000);
+        main.postDelayed(request.deadline, kind == Wire.IMPORT_COURSE ? 120_000
+                : kind == Wire.HTTP_REQUEST || kind == Wire.SET_MAP_OVERLAY_FILE ? 31_000 : 4_000);
 
         try {
             if (permission == Wire.PERMISSION_MAP && !validMapPayload(kind, payload)) {
                 finish(request, Status.INVALID_REQUEST, null);
+                return;
+            }
+            if (Wire.isMapFileAction(kind)) {
+                mapFile(request, kind, payload);
                 return;
             }
             if ((kind == Wire.WRITE_FIT_WORKOUT_RPE || kind == Wire.WRITE_FIT_WORKOUT_FEEL)
@@ -262,6 +275,7 @@ final class ExtensionOperations {
             case Wire.WRITE_FIT_AVERAGE_PEDALING_METRIC:
                 return state != RideState.IDLE;
             case Wire.APPLY_LAUNCHER_BACKGROUND:
+            case Wire.IMPORT_COURSE:
                 return state == RideState.IDLE;
             default:
                 return true;
@@ -288,6 +302,52 @@ final class ExtensionOperations {
                 finish(request, file == null ? status : background.apply(request.identity, file), null);
             }));
         }
+    }
+
+    private void mapFile(Pending request, int kind, Bundle payload) {
+        String owner = request.identity.packageName();
+        if (kind == Wire.SET_MAP_OVERLAY_FILE) {
+            mapFiles.store(owner, payload, (status, result) -> main.post(() -> {
+                if (status == Status.OK && (pending.get(request.callback.asBinder()) != request
+                        || !authorized.test(request.identity, request.permission))) {
+                    mapFiles.remove(owner, payload.getString("id"));
+                    finish(request, Status.INVALID_STATE, null);
+                    return;
+                }
+                finish(request, status, result);
+            }));
+        } else if (kind == Wire.REMOVE_MAP_OVERLAY_FILE) {
+            Bundle result = new Bundle();
+            result.putBoolean("removed", mapFiles.remove(owner, payload.getString("id")));
+            finish(request, Status.OK, result);
+        } else if (kind == Wire.LIST_MAP_OVERLAY_FILES) {
+            finish(request, Status.OK, mapFiles.list(owner));
+        } else {
+            courses.prepare(payload, (status, course) -> main.post(() -> offerCourse(request, status, course)));
+        }
+    }
+
+    private void offerCourse(Pending request, Status status, ExtensionCourseImport.Course course) {
+        if (pending.get(request.callback.asBinder()) != request) {
+            if (course != null) course.file.delete();
+            return;
+        }
+        if (course == null) {
+            finish(request, status, null);
+            return;
+        }
+        ExtensionOperationUi recipient = ui.get();
+        if (recipient == null || rideState.get() != RideState.IDLE) {
+            course.file.delete();
+            finish(request, Status.INVALID_STATE, null);
+            return;
+        }
+        request.cancel = course.file::delete;
+        recipient.perform(Wire.IMPORT_COURSE, request.identity.packageName(), request.identity.label,
+                course.describe(), decision -> {
+                    course.file.delete();
+                    finish(request, decision, null);
+                });
     }
 
     void setBeepAllowed(boolean allowed) {
@@ -339,6 +399,7 @@ final class ExtensionOperations {
     }
 
     static boolean validMapPayload(int kind, Bundle payload) {
+        if (Wire.isMapFileAction(kind)) return ExtensionMapFiles.validRequest(kind, payload);
         if (kind == Wire.SHOW_MAP_PAGE || kind == Wire.SHOW_MAP_PAGE_WITH_ZOOM
                 || kind == Wire.ZOOM_MAP) return true;
         if (kind == Wire.UPDATE_MAP_OVERLAYS) return validMapBatch(payload);

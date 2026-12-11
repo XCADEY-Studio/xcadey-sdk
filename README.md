@@ -578,6 +578,32 @@ Use the `MapPoi` overload with a `PoiCategory` and optional cumulative distances
 to show category and position information in an extension marker's detail popup.
 This overload reports `UNAVAILABLE` on earlier hosts when it carries new data.
 
+Protocol 1.59 adds offline map overlay files under the map-control grant. Call
+`setMapOverlayFile(id, label, mapFile, renderTheme, callback)` with read-only
+`ParcelFileDescriptor`s for a Mapsforge map (versions 3 to 5) and its render
+theme. The host copies both files, so the overlay keeps working offline and
+while the extension isn't running, and draws it in its own transparent layer
+above the base map. Reusing an ID replaces that overlay. Use
+`removeMapOverlayFile(id, callback)` and `listMapOverlayFiles(callback)`, which
+reports `OperationResult.mapOverlayFiles()`. The host refuses themes with a
+DOCTYPE or symbols outside `jar:` and `assets:` (`INVALID_REQUEST`), maps over
+256 MB, themes over 1 MB and a ninth overlay (`TOO_LARGE`). Overlays are
+deleted when the rider revokes the grant or removes the extension.
+
+```java
+try (ParcelFileDescriptor map = ParcelFileDescriptor.open(mapFile, ParcelFileDescriptor.MODE_READ_ONLY);
+     ParcelFileDescriptor theme = ParcelFileDescriptor.open(themeFile, ParcelFileDescriptor.MODE_READ_ONLY)) {
+    system.setMapOverlayFile("trails", "Local trails", map, theme, result -> { /* OK, TOO_LARGE ... */ });
+}
+```
+
+The same protocol adds `importCourse(suggestedName, gpxCourse, callback)` while
+no ride is active. The host reads the GPX track or route and shows its name,
+distance and climb. The result is `OK` when the rider saves it to Courses and
+`CANCELLED` when they decline. GPX waypoints keep their `type` and `sym`, so
+`RideRoute.pois()` works on imported courses. Earlier hosts report
+`UNAVAILABLE` for all four calls.
+
 ## Offer rider shortcuts
 
 Protocol 1.16 discovers `bonus-action` declarations in extension XML. Use a
