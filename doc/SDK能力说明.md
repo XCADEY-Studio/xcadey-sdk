@@ -27,6 +27,8 @@ XCADEY SDK 用于为 Alpha800 开发独立安装的 Android 扩展。扩展可�
 | 首页壁纸与声音偏好 | `applyLauncherBackground`，`AUDIO_ALERT_SETTINGS` | 1.13 起，两项独立授权。可设置或清除首页壁纸，或观察提醒设置及蓝牙音频连接。 |
 | 地图操作及覆盖物 | `showMapPage`、`zoomMap`、`setMapSymbol`、`setMapIcon`、`setMapPolyline`、`setMapPoi`、`updateMapOverlays`、`startMap` | 地图控制授权。使用当前骑行中配置的地图页。覆盖物 ID 按扩展隔离。图层服务跟随前台骑行地图生命周期，结束时停止更新并释放资源。 |
 | 地图落针与收藏 | `launchPinDrop`，`SAVED_POIS` | 地图操作授权用于打开落针界面，由骑手确认保存。收藏列表需要独立读取授权。1.47 起可建议收藏分类。 |
+| 离线地图覆盖文件 | `setMapOverlayFile`、`removeMapOverlayFile`、`listMapOverlayFiles` | 1.59 起，地图控制授权。宿主复制 Mapsforge 地图（3–5 版）及其渲染主题，离线时或扩展未运行时仍以独立透明图层显示在底图之上。同一 ID 会替换原覆盖。撤回授权或卸载扩展时删除。 |
+| 导入路线 | `importCourse` | 1.59 起，地图控制授权，仅在未骑行时可用。宿主显示 GPX 的名称、距离和爬升，骑手保存后返回 `OK`，拒绝时返回 `CANCELLED`。 |
 | HTTP 请求 | `makeHttpRequest` | 网络授权。宿主可通过 Wi-Fi 或兼容的手机中继发送请求。应用分别判断传输结果和 HTTP 状态码，并按需取消请求。 |
 | 请求共享无线电 | `requestRadio`、`releaseRadio` | 无线电授权。蓝牙和 ANT 的可用性由宿主和设备决定。释放时使用申请时相同的资源 ID，连接结束也会释放该连接持有的资源。 |
 | 提供逻辑传感器 | `startScan`、`connectDevice`、`ExtensionSensors` | 接口已实现，Alpha800 首版配置关闭扩展传感器输入。启用该能力的宿主才可发现并使用扩展提供的心率、速度、踏频或功率数据，且仍需授权。读取已保存传感器是独立能力。 |
@@ -40,7 +42,7 @@ XCADEY SDK 用于为 Alpha800 开发独立安装的 Android 扩展。扩展可�
 - Alpha800 每个扩展最多同时使用 4 个实时监听名额。每项单指标订阅和每组实时事件监听各占 1 个。超过上限的单项订阅返回 `UNAVAILABLE`。同时展示多项指标时可用一个 `METRICS` 快照监听。
 - 配置订阅先报告作用域授权，再提供当前值及后续更新。授权被撤回时清理对应缓存。已授权的空列表表示没有已保存项目。忽略过期位置，按需申请精细位置和设备序列号。
 
-## 协议 1.54–1.58 能力
+## 协议 1.54–1.59 能力
 
 | 最低宿主协议 | 能力 | 兼容处理 |
 | --- | --- | --- |
@@ -49,5 +51,6 @@ XCADEY SDK 用于为 Alpha800 开发独立安装的 Android 扩展。扩展可�
 | 1.56 | `RidingLocation.headingDegrees()` 返回相对真北顺时针的 GPS 地面航向，可从近期位移估算。 | 旧宿主、运动不足或定位过期时为空。0° 是有效的正北航向。 |
 | 1.57 | 同一定位快照可包含 GPS 速度、WGS84 椭球高及垂直精度。 | 旧宿主或测量不可用时为空。GPS 速度用于描述定位样本，骑行融合速度通过 `RideMetrics` 获取。 |
 | 1.58 | 当前、全程平均、当前圈平均心率储备百分比，使用活动数据与骑手的最大、静息心率设置。 | 旧宿主的单项订阅为 `UNAVAILABLE`。心率带断连后当前值清空，已有的平均值按记录样本保留。 |
+| 1.59 | 离线地图覆盖文件（`setMapOverlayFile` 等）和 GPX 路线导入（`importCourse`）。文件通过 `ParcelFileDescriptor` 传递。 | 旧宿主返回 `UNAVAILABLE`。主题含 DOCTYPE 或引用外部文件时返回 `INVALID_REQUEST`，超过大小或数量上限时返回 `TOO_LARGE`。 |
 
 较旧宿主可以继续运行其支持的功能。按 `OperationResult.Status`、监听器授权状态、单项订阅状态以及字段视图的 `supports…` 方法决定是否展示对应功能。需要某项新能力时，以该能力行标注的宿主协议及实际返回为准。 [分版本兼容表](扩展开发与分发.md#版本和安装)

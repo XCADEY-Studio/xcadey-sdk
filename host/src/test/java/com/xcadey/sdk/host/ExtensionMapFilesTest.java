@@ -1,0 +1,186 @@
+package com.xcadey.sdk.host;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+
+import android.content.Context;
+import android.os.Bundle;
+import android.os.ParcelFileDescriptor;
+
+import com.xcadey.sdk.OperationResult.Status;
+import com.xcadey.sdk.internal.Wire;
+
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
+import org.robolectric.annotation.Config;
+
+import java.io.ByteArrayInputStream;
+import java.io.DataOutputStream;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
+
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 27, manifest = Config.NONE)
+public final class ExtensionMapFilesTest {
+    private static final String THEME = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>"
+            + "<rendertheme xmlns=\"http://mapsforge.org/renderTheme\" version=\"5\" map-background=\"#00000000\">"
+            + "<rule e=\"way\" k=\"highway\" v=\"path\"><line stroke=\"#1e5bff\" stroke-width=\"2\"/></rule>"
+            + "</rendertheme>";
+
+    @Test
+    public void acceptsOnlyMapsforgeMapsWithAMatchingHeader() throws Exception {
+        assertTrue(ExtensionMapFiles.mapsforgeFile(map(5, 0)));
+        assertTrue(ExtensionMapFiles.mapsforgeFile(map(3, 0)));
+        assertFalse(ExtensionMapFiles.mapsforgeFile(map(6, 0)));
+        assertFalse(ExtensionMapFiles.mapsforgeFile(map(5, 12)));
+        assertFalse(ExtensionMapFiles.mapsforgeFile(file("<gpx/>")));
+    }
+
+    @Test
+    public void refusesThemesWithEntitiesOrFileReferences() throws Exception {
+        assertTrue(ExtensionMapFiles.safeTheme(file(THEME)));
+        assertFalse(ExtensionMapFiles.safeTheme(file("<!DOCTYPE r [<!ENTITY x SYSTEM \"file:///etc/hosts\">]>"
+                + "<rendertheme>&x;</rendertheme>")));
+        assertFalse(ExtensionMapFiles.safeTheme(file("<rendertheme><rule e=\"node\" k=\"*\" v=\"*\">"
+                + "<symbol src=\"file:/sdcard/icon.svg\"/></rule></rendertheme>")));
+        assertFalse(ExtensionMapFiles.safeTheme(file("<gpx/>")));
+        assertFalse(ExtensionMapFiles.safeTheme(file("not xml")));
+    }
+
+    @Test
+    public void storesListsReplacesAndRemovesAnExtensionsOverlays() throws Exception {
+        Context context = RuntimeEnvironment.getApplication();
+        ExtensionMapFiles files = new ExtensionMapFiles(context);
+        assertEquals(Status.OK, store(files, "example.trails", "spain", "Spain trails", map(5, 0)));
+        assertEquals(Status.OK, store(files, "example.trails", "spain", "Spain trails v2", map(4, 0)));
+        assertEquals(Status.INVALID_REQUEST, store(files, "example.trails", "bad", null, file("<gpx/>")));
+
+        Bundle listed = files.list("example.trails");
+        assertEquals(1, listed.getStringArray("ids").length);
+        assertEquals("Spain trails v2", listed.getStringArray("labels")[0]);
+
+        List<Map<String, Object>> drawn = files.describe(owner -> true);
+        assertEquals(1, drawn.size());
+        assertEquals("example.trails", drawn.get(0).get("owner"));
+        assertTrue(new File((String) drawn.get(0).get("mapPath")).isFile());
+        assertTrue(files.describe(owner -> false).isEmpty());
+
+        assertTrue(files.remove("example.trails", "spain"));
+        assertFalse(files.remove("example.trails", "spain"));
+        assertEquals(0, files.list("example.trails").getStringArray("ids").length);
+    }
+
+    @Test
+    public void limitsHowManyOverlaysOneExtensionKeeps() throws Exception {
+        ExtensionMapFiles files = new ExtensionMapFiles(RuntimeEnvironment.getApplication());
+        for (int index = 0; index < Wire.MAX_MAP_OVERLAY_FILES; index++) {
+            assertEquals(Status.OK, store(files, "example.many", "overlay-" + index, null, map(5, 0)));
+        }
+        assertEquals(Status.TOO_LARGE, store(files, "example.many", "one-more", null, map(5, 0)));
+        assertEquals(Status.OK, store(files, "example.many", "overlay-0", null, map(5, 0)));
+    }
+
+    @Test
+    public void validatesRequestsBeforeAnyFileIsRead() throws Exception {
+        Bundle set = new Bundle();
+        set.putString("id", "trails");
+        assertFalse(ExtensionMapFiles.validRequest(Wire.SET_MAP_OVERLAY_FILE, set));
+        set.putParcelable("map", open(map(5, 0)));
+        set.putParcelable("theme", open(file(THEME)));
+        assertTrue(ExtensionMapFiles.validRequest(Wire.SET_MAP_OVERLAY_FILE, set));
+        set.putString("id", "../trails");
+        assertFalse(ExtensionMapFiles.validRequest(Wire.SET_MAP_OVERLAY_FILE, set));
+        Bundle course = new Bundle();
+        assertFalse(ExtensionMapFiles.validRequest(Wire.IMPORT_COURSE, course));
+        course.putParcelable("course", open(file("<gpx/>")));
+        assertTrue(ExtensionMapFiles.validRequest(Wire.IMPORT_COURSE, course));
+        assertTrue(ExtensionMapFiles.validRequest(Wire.LIST_MAP_OVERLAY_FILES, new Bundle()));
+    }
+
+    @Test
+    public void readsCourseDistanceClimbAndWaypoints() throws Exception {
+        String gpx = "<gpx xmlns=\"http://www.topografix.com/GPX/1/1\" version=\"1.1\">"
+                + "<wpt lat=\"41.48\" lon=\"2.05\"><name>Fountain</name><type>water</type></wpt>"
+                + "<trk><name>Collserola loop</name><trkseg>"
+                + "<trkpt lat=\"41.4800\" lon=\"2.0500\"><ele>200</ele></trkpt>"
+                + "<trkpt lat=\"41.4900\" lon=\"2.0500\"><ele>250</ele></trkpt>"
+                + "<trkpt lat=\"41.5000\" lon=\"2.0500\"><ele>240</ele></trkpt>"
+                + "</trkseg></trk></gpx>";
+        ExtensionCourseImport.Course course = ExtensionCourseImport.read(stream(gpx), null);
+        assertNotNull(course);
+        assertEquals("Collserola loop", course.name);
+        assertEquals(3, course.points);
+        assertEquals(1, course.waypoints);
+        assertEquals(2224, course.distanceMeters, 5);
+        assertEquals(50, course.ascentMeters, 0.01);
+        assertEquals("Suggested", ExtensionCourseImport.read(stream(gpx), " Suggested ").name);
+    }
+
+    @Test
+    public void refusesFilesThatAreNotCourses() throws Exception {
+        assertNull(ExtensionCourseImport.read(stream(THEME), null));
+        assertNull(ExtensionCourseImport.read(stream("<gpx><trk><trkseg>"
+                + "<trkpt lat=\"41\" lon=\"2\"/></trkseg></trk></gpx>"), null));
+        assertNull(ExtensionCourseImport.read(stream("<gpx><trk><trkseg><trkpt lat=\"91\" lon=\"2\"/>"
+                + "<trkpt lat=\"41\" lon=\"2\"/></trkseg></trk></gpx>"), null));
+        assertNull(ExtensionCourseImport.read(stream("<!DOCTYPE gpx [<!ENTITY x \"y\">]><gpx/>"), null));
+    }
+
+    private static Status store(ExtensionMapFiles files, String owner, String id, String label, File map)
+            throws Exception {
+        Bundle payload = new Bundle();
+        payload.putString("id", id);
+        payload.putString("label", label);
+        payload.putParcelable("map", open(map));
+        payload.putParcelable("theme", open(file(THEME)));
+        CountDownLatch done = new CountDownLatch(1);
+        AtomicReference<Status> result = new AtomicReference<>();
+        files.store(owner, payload, (status, ignored) -> {
+            result.set(status);
+            done.countDown();
+        });
+        assertTrue(done.await(10, TimeUnit.SECONDS));
+        return result.get();
+    }
+
+    /** A Mapsforge-shaped file: magic, header size, version and declared size (+ sizeError) padded to 128 bytes. */
+    private static File map(int version, int sizeError) throws IOException {
+        File file = File.createTempFile("overlay", ".map");
+        try (DataOutputStream output = new DataOutputStream(new FileOutputStream(file))) {
+            output.write("mapsforge binary OSM".getBytes(StandardCharsets.US_ASCII));
+            output.writeInt(100);
+            output.writeInt(version);
+            output.writeLong(128 + sizeError);
+            output.write(new byte[128 - 36]);
+        }
+        return file;
+    }
+
+    private static File file(String text) throws IOException {
+        File file = File.createTempFile("extension", ".xml");
+        try (FileOutputStream output = new FileOutputStream(file)) {
+            output.write(text.getBytes(StandardCharsets.UTF_8));
+        }
+        return file;
+    }
+
+    private static ParcelFileDescriptor open(File file) throws IOException {
+        return ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY);
+    }
+
+    private static ByteArrayInputStream stream(String text) {
+        return new ByteArrayInputStream(text.getBytes(StandardCharsets.UTF_8));
+    }
+}

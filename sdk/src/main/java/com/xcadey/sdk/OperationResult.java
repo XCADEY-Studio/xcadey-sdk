@@ -4,6 +4,7 @@ import android.os.Bundle;
 
 import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 /** Completion of a host action or network request. HTTP status is separate from transport status. */
@@ -52,6 +53,9 @@ public final class OperationResult {
         for (String key : values.keySet()) headers.put(key, values.getString(key));
         return Collections.unmodifiableMap(headers);
     }
+
+    /** Overlays reported by {@code listMapOverlayFiles}; empty for other operations. */
+    public List<MapOverlayFile> mapOverlayFiles() { return MapOverlayFile.decode(payload); }
 
     public byte[] httpBody() {
         byte[] body = payload.getByteArray("body");
