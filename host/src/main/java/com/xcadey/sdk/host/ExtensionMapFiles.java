@@ -85,8 +85,12 @@ final class ExtensionMapFiles {
         });
     }
 
-    /** Copies and checks both files off the main thread, then replaces any overlay with the same ID. */
-    void store(String owner, Bundle payload, BiConsumer<Status, Bundle> done) {
+    /**
+     * Copies and checks both files off the main thread into a private staging folder. The overlay doesn't change
+     * until {@link #commit} runs on the main thread; {@link #discard} drops the copy and keeps any previous
+     * overlay with that ID.
+     */
+    void stage(String owner, Bundle payload, BiConsumer<Status, Staged> done) {
         String id = payload.getString("id");
         String label = payload.getString("label");
         ParcelFileDescriptor map = payload.getParcelable("map");
@@ -95,15 +99,14 @@ final class ExtensionMapFiles {
         payload.remove("theme");
         io.execute(() -> {
             File folder = new File(root, owner);
-            File staging = new File(folder, "." + id + ".staging");
+            File staging = new File(folder, "." + id + "." + System.nanoTime() + ".staging");
             Status status = Status.FAILED;
-            Bundle result = null;
+            Staged staged = null;
             try {
                 if (count(folder, id) >= Wire.MAX_MAP_OVERLAY_FILES) {
                     status = Status.TOO_LARGE;
                     return;
                 }
-                delete(staging);
                 if (!staging.mkdirs()) return;
                 File mapFile = new File(staging, MAP);
                 File themeFile = new File(staging, THEME);
@@ -118,23 +121,60 @@ final class ExtensionMapFiles {
                     return;
                 }
                 write(new File(staging, LABEL), label == null || label.trim().isEmpty() ? id : label.trim());
-                File target = new File(folder, id);
-                delete(target);
-                if (!staging.renameTo(target)) return;
-                result = new Bundle();
-                result.putString("id", id);
-                result.putLong("bytes", size);
+                staged = new Staged(owner, id, staging, size);
                 status = Status.OK;
-                changed();
             } catch (IOException failed) {
                 status = Status.FAILED;
             } finally {
                 close(map);
                 close(theme);
-                delete(staging);
-                done.accept(status, result);
+                if (staged == null) delete(staging);
+                done.accept(status, staged);
             }
         });
+    }
+
+    /** Main thread: swaps a staged overlay in, replacing the same ID. Returns OK, TOO_LARGE or FAILED. */
+    Status commit(Staged staged) {
+        File folder = new File(root, staged.owner);
+        if (count(folder, staged.id) >= Wire.MAX_MAP_OVERLAY_FILES) {
+            discard(staged);
+            return Status.TOO_LARGE;
+        }
+        File target = new File(folder, staged.id);
+        File previous = new File(folder, "." + staged.id + "." + System.nanoTime() + ".previous");
+        boolean replacing = target.exists();
+        if (replacing && !target.renameTo(previous)) {
+            discard(staged);
+            return Status.FAILED;
+        }
+        if (!staged.folder.renameTo(target)) {
+            if (replacing) previous.renameTo(target);
+            discard(staged);
+            return Status.FAILED;
+        }
+        if (replacing) io.execute(() -> delete(previous));
+        changed();
+        return Status.OK;
+    }
+
+    /** Drops a staged copy that won't be used, for example after its request timed out. */
+    void discard(Staged staged) {
+        io.execute(() -> delete(staged.folder));
+    }
+
+    static final class Staged {
+        final String owner;
+        final String id;
+        final File folder;
+        final long bytes;
+
+        Staged(String owner, String id, File folder, long bytes) {
+            this.owner = owner;
+            this.id = id;
+            this.folder = folder;
+            this.bytes = bytes;
+        }
     }
 
     /** Removes one overlay; returns whether it existed. Main thread. */
@@ -242,7 +282,8 @@ final class ExtensionMapFiles {
             parser.setInput(input, null);
             boolean root = true;
             for (int token = parser.nextToken(); token != XmlPullParser.END_DOCUMENT; token = parser.nextToken()) {
-                if (token == XmlPullParser.DOCDECL || token == XmlPullParser.ENTITY_REF) return false;
+                if (token == XmlPullParser.DOCDECL) return false;
+                if (token == XmlPullParser.ENTITY_REF && !standardEscape(parser.getName())) return false;
                 if (token != XmlPullParser.START_TAG) continue;
                 if (root && !"rendertheme".equals(parser.getName())) return false;
                 root = false;
@@ -256,6 +297,15 @@ final class ExtensionMapFiles {
         } catch (XmlPullParserException invalid) {
             return false;
         }
+    }
+
+    /**
+     * The five predefined XML entities and numeric character references. Any other entity would need a DTD,
+     * which both readers refuse.
+     */
+    static boolean standardEscape(String name) {
+        return name != null && (name.startsWith("#") || name.equals("amp") || name.equals("lt")
+                || name.equals("gt") || name.equals("quot") || name.equals("apos"));
     }
 
     /** Copies at most {@code limit} bytes; returns the size, or -1 when the source is larger. */
