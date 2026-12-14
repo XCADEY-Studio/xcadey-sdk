@@ -93,6 +93,19 @@ public final class ExtensionMapFilesTest {
     }
 
     @Test
+    public void aDiscardedReplacementKeepsThePreviousOverlay() throws Exception {
+        ExtensionMapFiles files = new ExtensionMapFiles(RuntimeEnvironment.getApplication());
+        assertEquals(Status.OK, store(files, "example.timeout", "trails", "First", map(5, 0)));
+        ExtensionMapFiles.Staged late = stage(files, "example.timeout", "trails", "Second", map(4, 0));
+        files.discard(late);                                  // the request timed out before the copy finished
+        Bundle listed = files.list("example.timeout");
+        assertEquals(1, listed.getStringArray("ids").length);
+        assertEquals("First", listed.getStringArray("labels")[0]);
+        assertEquals(Status.OK, files.commit(stage(files, "example.timeout", "trails", "Third", map(4, 0))));
+        assertEquals("Third", files.list("example.timeout").getStringArray("labels")[0]);
+    }
+
+    @Test
     public void validatesRequestsBeforeAnyFileIsRead() throws Exception {
         Bundle set = new Bundle();
         set.putString("id", "trails");
@@ -129,6 +142,19 @@ public final class ExtensionMapFilesTest {
     }
 
     @Test
+    public void acceptsStandardXmlEscapesButNoOtherEntities() throws Exception {
+        String track = "<trkseg><trkpt lat=\"41.48\" lon=\"2.05\"/><trkpt lat=\"41.49\" lon=\"2.05\"/></trkseg>";
+        assertEquals("Hill & Valley", ExtensionCourseImport.read(stream("<gpx><trk><name>Hill &amp; Valley</name>"
+                + track + "</trk></gpx>"), null).name);
+        assertEquals("Hill & Valley <2>", ExtensionCourseImport.read(stream("<gpx><trk>"
+                + "<name>Hill &#38; Valley &lt;2&gt;</name>" + track + "</trk></gpx>"), null).name);
+        assertNull(ExtensionCourseImport.read(stream("<gpx><trk><name>&custom;</name>" + track + "</trk></gpx>"),
+                null));
+        assertTrue(ExtensionMapFiles.safeTheme(file("<rendertheme><rule e=\"way\" k=\"name\" v=\"A &amp; B\">"
+                + "<line stroke=\"#000000\"/></rule></rendertheme>")));
+    }
+
+    @Test
     public void refusesFilesThatAreNotCourses() throws Exception {
         assertNull(ExtensionCourseImport.read(stream(THEME), null));
         assertNull(ExtensionCourseImport.read(stream("<gpx><trk><trkseg>"
@@ -140,15 +166,28 @@ public final class ExtensionMapFilesTest {
 
     private static Status store(ExtensionMapFiles files, String owner, String id, String label, File map)
             throws Exception {
+        AtomicReference<Status> status = new AtomicReference<>();
+        ExtensionMapFiles.Staged staged = stage(files, owner, id, label, map, status);
+        return staged == null ? status.get() : files.commit(staged);
+    }
+
+    private static ExtensionMapFiles.Staged stage(ExtensionMapFiles files, String owner, String id, String label,
+            File map) throws Exception {
+        return stage(files, owner, id, label, map, new AtomicReference<>());
+    }
+
+    private static ExtensionMapFiles.Staged stage(ExtensionMapFiles files, String owner, String id, String label,
+            File map, AtomicReference<Status> status) throws Exception {
         Bundle payload = new Bundle();
         payload.putString("id", id);
         payload.putString("label", label);
         payload.putParcelable("map", open(map));
         payload.putParcelable("theme", open(file(THEME)));
         CountDownLatch done = new CountDownLatch(1);
-        AtomicReference<Status> result = new AtomicReference<>();
-        files.store(owner, payload, (status, ignored) -> {
-            result.set(status);
+        AtomicReference<ExtensionMapFiles.Staged> result = new AtomicReference<>();
+        files.stage(owner, payload, (outcome, staged) -> {
+            status.set(outcome);
+            result.set(staged);
             done.countDown();
         });
         assertTrue(done.await(10, TimeUnit.SECONDS));

@@ -307,14 +307,24 @@ final class ExtensionOperations {
     private void mapFile(Pending request, int kind, Bundle payload) {
         String owner = request.identity.packageName();
         if (kind == Wire.SET_MAP_OVERLAY_FILE) {
-            mapFiles.store(owner, payload, (status, result) -> main.post(() -> {
-                if (status == Status.OK && (pending.get(request.callback.asBinder()) != request
-                        || !authorized.test(request.identity, request.permission))) {
-                    mapFiles.remove(owner, payload.getString("id"));
-                    finish(request, Status.INVALID_STATE, null);
-                    return;
+            mapFiles.stage(owner, payload, (status, staged) -> main.post(() -> {
+                if (staged == null) {
+                    finish(request, status, null);
+                } else if (pending.get(request.callback.asBinder()) != request) {
+                    mapFiles.discard(staged);            // Timed out or cancelled: keep the previous overlay.
+                } else if (!authorized.test(request.identity, request.permission)) {
+                    mapFiles.discard(staged);
+                    finish(request, Status.DENIED, null);
+                } else {
+                    Status committed = mapFiles.commit(staged);
+                    Bundle result = null;
+                    if (committed == Status.OK) {
+                        result = new Bundle();
+                        result.putString("id", staged.id);
+                        result.putLong("bytes", staged.bytes);
+                    }
+                    finish(request, committed, result);
                 }
-                finish(request, status, result);
             }));
         } else if (kind == Wire.REMOVE_MAP_OVERLAY_FILE) {
             Bundle result = new Bundle();

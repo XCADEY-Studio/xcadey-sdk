@@ -80,7 +80,12 @@ final class ExtensionCourseImport {
             double lastLatitude = Double.NaN, lastLongitude = Double.NaN, base = Double.NaN;
             StringBuilder text = new StringBuilder();
             for (int token = parser.nextToken(); token != XmlPullParser.END_DOCUMENT; token = parser.nextToken()) {
-                if (token == XmlPullParser.DOCDECL || token == XmlPullParser.ENTITY_REF) return null;
+                if (token == XmlPullParser.DOCDECL) return null;
+                if (token == XmlPullParser.ENTITY_REF) {               // &amp; &#38; ... in names and text
+                    if (!ExtensionMapFiles.standardEscape(parser.getName()) || parser.getText() == null) return null;
+                    text.append(parser.getText());
+                    continue;
+                }
                 if (token == XmlPullParser.START_TAG) {
                     String name = parser.getName();
                     text.setLength(0);
