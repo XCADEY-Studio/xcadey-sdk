@@ -1,19 +1,19 @@
-# XCADEY SDK 0.1.0-rc.1 Acceptance Checklist
+# XCADEY SDK 0.1.0-rc.2 Acceptance Checklist
 
 [简体中文](RELEASE_CHECKLIST.zh-CN.md) · [English release notes](RELEASE_NOTES.md)
 
 ## Artifacts and version
 
-- [ ] Confirm that the ZIP, checksum file and extracted root use `xcadey-sdk-0.1.0-rc.1`.
-- [ ] Confirm that the Maven path, POM and Gradle module metadata use `com.xcadey:xcadey-sdk:0.1.0-rc.1`. Check for the AAR, source JAR, POM and module metadata.
-- [ ] Confirm that `xcadeySdkVersion` in the root and `template/`, the starter APK version name, both release notes and the integration docs use `0.1.0-rc.1`. Inspect the AAR for host protocol 1.58 and minimum Android API 27.
+- [ ] Confirm that the ZIP, checksum file and extracted root use `xcadey-sdk-0.1.0-rc.2`.
+- [ ] Confirm that the Maven path, POM and Gradle module metadata use `com.xcadey:xcadey-sdk:0.1.0-rc.2`. Check for the AAR, source JAR, POM and module metadata.
+- [ ] Confirm that `xcadeySdkVersion` in the root and `template/`, the starter APK version name, both release notes and the integration docs use `0.1.0-rc.2`. Inspect the AAR for host protocol 1.59 and minimum Android API 27.
 - [ ] Run Android SDK Build Tools `apksigner verify <APK>` on each of the four debug APKs in `samples/`. Check both languages of the release notes and checklist and verify the bundled Markdown links.
 
 From the directory containing the ZIP, run:
 
 ```sh
-shasum -a 256 -c xcadey-sdk-0.1.0-rc.1.zip.sha256
-unzip -t xcadey-sdk-0.1.0-rc.1.zip
+shasum -a 256 -c xcadey-sdk-0.1.0-rc.2.zip.sha256
+unzip -t xcadey-sdk-0.1.0-rc.2.zip
 ```
 
 ## Build the extracted package
@@ -43,7 +43,7 @@ Use `gradlew.bat` on Windows. Add `--offline` when Gradle and the Android build 
 ## Regression and hardware evidence
 
 - [ ] From the SDK source checkout, run `./gradlew :sdk:assembleRelease :host:assembleRelease :host:testDebugUnitTest` and record the unit test count.
-- [ ] Compare the unpacked AAR and SDK source JAR with the validated `dev.58` baseline and check the contents entry by entry. ZIP and JAR container timestamps can vary independently.
+- [ ] Compare the unpacked AAR and SDK source JAR with the validated `rc.1` baseline. Check the protocol 1.59 additions and the existing API signatures. ZIP and JAR container timestamps can vary independently.
 - [ ] Check the hardware record for the seven examples, controlled GPS replay and relay through a paired phone. Record the candidate build result and the hardware baseline version used. [Alpha800 hardware validation record in Chinese](doc/Alpha800真机验证记录.md)
 
 ## Production channel checks
@@ -55,7 +55,7 @@ Read-only checks on December 9, 2026. Use the artifact and deployment evidence f
 | XCADEY Store in China and internationally | The live admin script in both regions has the same SHA-256 as the script before `release_notes` was added. Neither signed catalog carries `releaseNotes`. The live admin workflow lacks per-APK release note entry. Public endpoints did not independently identify the API and publisher builds. | Where the first extension batch needs release notes, update the admin UI, Store API with its database migration, and signed catalog publisher separately in each region. Verify note entry, the signed catalog and the device display in each target region. |
 | Android Connect on Google Play | The production track serves `3.1.2 (261204)`. The original AAB downloaded from Play Console contains `libapp.so` for three architectures. Each matches the APK from before relay support and lacks `http.relay.v1` and `httpRelay.ready`. The locally validated relay APK also identifies as `3.1.2 (261204)` and contains relay code. | Before enabling relay for Android, use a build that includes relay support and has a `versionCode` above `261204`. Validate the app as installed from Google Play. |
 | iOS Connect on the App Store | Apple's public US storefront shows `3.1.0`. The public China lookup returned no app. The current evidence does not establish relay support in the App Store binary or on a physical iPhone. | If iOS relay is in launch scope, verify the App Store build on an iPhone. If the current build lacks relay support, update the iOS app and complete hardware validation first. |
-| Alpha800 host | The SDK candidate uses protocol `1.58`. Hardware validation used Alpha800 app `3.2.12 (261208)` with SDK host support. | Before exposing extensions to riders, verify discovery, grants and the protocols needed by the first extensions using the host build that will ship. Verify host-side release note display where it is in scope. |
+| Alpha800 host | The protocol 1.58 baseline used Alpha800 app `3.2.12 (261208)`. Protocol 1.59 overlays and GPX were tested on `3.2.12 (261214)`. | Before exposing extensions to riders, verify discovery, grants and the protocols needed by the first extensions using the host build that will ship. Verify host-side release note display where it is in scope. |
 
 [China Store admin](https://store-cn.xcadey.com:28586/store/) · [International Store admin](https://bkserver.xcadey.com/store/) · [Google Play](https://play.google.com/store/apps/details?id=com.xcadey.xcadey_connect) · [US App Store](https://apps.apple.com/us/app/xcadey-connect/id6821865677)
 

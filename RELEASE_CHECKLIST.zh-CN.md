@@ -1,19 +1,19 @@
-# XCADEY SDK 0.1.0-rc.1 验收清单
+# XCADEY SDK 0.1.0-rc.2 验收清单
 
 [English](RELEASE_CHECKLIST.md) · [中文发布说明](RELEASE_NOTES.zh-CN.md)
 
 ## 工件和版本
 
-- [ ] 核对 ZIP、校验文件和解压根目录均使用 `xcadey-sdk-0.1.0-rc.1`。
-- [ ] 核对 Maven 路径、POM 和 Gradle 模块元数据使用 `com.xcadey:xcadey-sdk:0.1.0-rc.1`。确认 AAR、源码 JAR、POM 和模块元数据完整。
-- [ ] 核对根目录和 `template/` 的 `xcadeySdkVersion`、模板 APK 的版本名、两份发布说明和接入文档均为 `0.1.0-rc.1`。检查 AAR 的宿主协议仍为 1.58，最低 Android 版本为 API 27。
+- [ ] 核对 ZIP、校验文件和解压根目录均使用 `xcadey-sdk-0.1.0-rc.2`。
+- [ ] 核对 Maven 路径、POM 和 Gradle 模块元数据使用 `com.xcadey:xcadey-sdk:0.1.0-rc.2`。确认 AAR、源码 JAR、POM 和模块元数据完整。
+- [ ] 核对根目录和 `template/` 的 `xcadeySdkVersion`、模板 APK 的版本名、两份发布说明和接入文档均为 `0.1.0-rc.2`。检查 AAR 的宿主协议为 1.59，最低 Android 版本为 API 27。
 - [ ] 用 Android SDK Build Tools 的 `apksigner verify <APK>` 分别检查 `samples/` 中四个调试 APK。检查两套语言的发布说明和验收清单均可读，包内 Markdown 链接可打开。
 
 从 ZIP 所在目录执行：
 
 ```sh
-shasum -a 256 -c xcadey-sdk-0.1.0-rc.1.zip.sha256
-unzip -t xcadey-sdk-0.1.0-rc.1.zip
+shasum -a 256 -c xcadey-sdk-0.1.0-rc.2.zip.sha256
+unzip -t xcadey-sdk-0.1.0-rc.2.zip
 ```
 
 ## 解压后完整构建
@@ -43,7 +43,7 @@ Windows 使用 `gradlew.bat`。如果本机已缓存 Gradle 与 Android 构建�
 ## 回归与真机依据
 
 - [ ] 在 SDK 源码目录运行 `./gradlew :sdk:assembleRelease :host:assembleRelease :host:testDebugUnitTest`，记录通过的单测数。
-- [ ] 比较候选与已验收 `dev.58` 的解包 AAR 和 SDK 源码 JAR，逐项核对实际内容。ZIP 和 JAR 的容器时间戳可独立变化。
+- [ ] 比较候选与已验收 `rc.1` 的解包 AAR 和 SDK 源码 JAR，核对协议 1.59 的新增接口和已有接口的签名。ZIP 和 JAR 的容器时间戳可独立变化。
 - [ ] 对照真机记录确认七个例程，以及受控 GPS 回放和实际手机中继的补测范围。记录候选构建结果和所引用的真机基线版本。 [Alpha800 真机验证记录](doc/Alpha800真机验证记录.md)
 
 ## 正式渠道核对
@@ -55,7 +55,7 @@ Windows 使用 `gradlew.bat`。如果本机已缓存 Gradle 与 Android 构建�
 | 国内及海外 XCADEY Store | 两地线上管理脚本的 SHA-256 均与加入 `release_notes` 前的脚本逐字节一致。两地签名目录均无 `releaseNotes`。已确认线上后台暂不能填写 APK 版本更新说明，API 和发布器的具体版本未能从公开端点独立核实。 | 如首批扩展需要展示版本说明，两地分别更新管理后台、含数据库迁移的 Store API 和签名发布器。分别核对写入、签名目录和码表展示。 |
 | Android Connect · Google Play | 正式轨道为 `3.1.2 (261204)`。Play Console 下载的原始 AAB 中，三个架构的 `libapp.so` 均与接入中继前的 APK 一致，均缺少 `http.relay.v1` 和 `httpRelay.ready`。已验收的本地中继 APK 也叫 `3.1.2 (261204)`，其运行库含中继实现。 | Android 开放中继前，用含中继实现、`versionCode` 高于 `261204` 的 Android 包走正式渠道。以 Google Play 实际安装的包完成真机复验。 |
 | iOS Connect · App Store | Apple 美国区公开版本为 `3.1.0`。中国区公开查询未返回该 App。当前证据未覆盖 App Store 制品里的中继实现及 iPhone 真机结果。 | 若首发覆盖 iOS，先用正式渠道制品在 iPhone 上验证。若当前制品缺中继能力，先更新 iOS 版并完成真机复验。 |
-| Alpha800 宿主 | SDK 候选使用协议 `1.58`。真机验收基线为码表应用 `3.2.12 (261208)`，其中包含 SDK 宿主。 | 面向骑手开放扩展前，用实际交付的宿主核对扩展发现、授权及首批扩展所需协议。使用版本更新说明的批次还要核对码表端展示。 |
+| Alpha800 宿主 | 协议 1.58 的真机基线为 `3.2.12 (261208)`。协议 1.59 的图层和 GPX 功能在 `3.2.12 (261214)` 上完成真机验收。 | 面向骑手开放扩展前，用实际交付的宿主核对扩展发现、授权及首批扩展所需协议。使用版本更新说明的批次还要核对码表端展示。 |
 
 [国内 Store 管理台](https://store-cn.xcadey.com:28586/store/) · [海外 Store 管理台](https://bkserver.xcadey.com/store/) · [Google Play](https://play.google.com/store/apps/details?id=com.xcadey.xcadey_connect) · [美国区 App Store](https://apps.apple.com/us/app/xcadey-connect/id6821865677)
 
