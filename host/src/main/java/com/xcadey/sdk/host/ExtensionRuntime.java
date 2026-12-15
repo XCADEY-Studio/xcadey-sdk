@@ -26,6 +26,7 @@ import android.widget.RemoteViews;
 import com.xcadey.sdk.RideState;
 import com.xcadey.sdk.ConfigurationListener.Scope;
 import com.xcadey.sdk.OperationResult.Status;
+import com.xcadey.sdk.host.ExtensionManagement.Permission;
 import com.xcadey.sdk.internal.IConfigurationListener;
 import com.xcadey.sdk.internal.IOperationResult;
 import com.xcadey.sdk.internal.IExtensionProbe;
@@ -133,18 +134,24 @@ public final class ExtensionRuntime {
         BroadcastReceiver cleanup = new BroadcastReceiver() {
             @Override
             public void onReceive(Context ignored, Intent intent) {
-                if (intent.getData() != null && !intent.getBooleanExtra(Intent.EXTRA_REPLACING, false)) {
-                    revoke(intent.getData().getSchemeSpecificPart());
+                if (intent.getData() == null) return;
+                String packageName = intent.getData().getSchemeSpecificPart();
+                if (Intent.ACTION_PACKAGE_REPLACED.equals(intent.getAction())) {
+                    findInstalled(packageName);
+                } else if (!intent.getBooleanExtra(Intent.EXTRA_REPLACING, false)) {
+                    revoke(packageName);
                 }
             }
         };
         IntentFilter filter = new IntentFilter(Intent.ACTION_PACKAGE_REMOVED);
+        filter.addAction(Intent.ACTION_PACKAGE_REPLACED);
         filter.addDataScheme("package");
         if (Build.VERSION.SDK_INT >= 33) {
             context.registerReceiver(cleanup, filter, Context.RECEIVER_NOT_EXPORTED);
         } else {
             context.registerReceiver(cleanup, filter);
         }
+        if (!grants.getAll().isEmpty()) main.post(this::installed);
     }
 
     /** Routes extension device updates to the sensor UI on the host main thread. */
@@ -373,11 +380,34 @@ public final class ExtensionRuntime {
     }
 
     ExtensionCatalog.Entry findInstalled(String packageName) {
-        return catalog.find(packageName);
+        ExtensionCatalog.Entry entry = catalog.find(packageName);
+        if (entry != null) clearUndeclaredGrants(entry);
+        return entry;
     }
 
     List<ExtensionCatalog.Entry> installed() {
-        return catalog.installed();
+        List<ExtensionCatalog.Entry> entries = catalog.installed();
+        entries.forEach(this::clearUndeclaredGrants);
+        return entries;
+    }
+
+    void clearUndeclaredGrants(ExtensionCatalog.Entry entry) {
+        if (!entry.declaresPermissions()) return;
+        String packageName = entry.packageName();
+        // Clear the stored grants as well as denying access. Re-declaring a removed
+        // permission must go through rider consent again.
+        for (Permission permission : Permission.values()) {
+            if (entry.requests(permission)) continue;
+            boolean stored;
+            if (permission == Permission.LIVE_RIDE) {
+                stored = dataGrants.contains(packageName);
+            } else if (permission.scope != null) {
+                stored = configurationGrants.contains(configurationKey(packageName, permission.scope));
+            } else {
+                stored = operationGrants.contains(operationKey(packageName, permission.operation));
+            }
+            if (stored) permission.setGranted(this, entry, false);
+        }
     }
 
     boolean isEnabled(ExtensionCatalog.Entry entry) {
@@ -385,11 +415,12 @@ public final class ExtensionRuntime {
     }
 
     boolean isLiveRideEnabled(ExtensionCatalog.Entry entry) {
-        return isEnabled(entry) && entry.grantKey().equals(dataGrants.getString(entry.packageName(), null));
+        return entry.requests(Permission.LIVE_RIDE) && isEnabled(entry)
+                && entry.grantKey().equals(dataGrants.getString(entry.packageName(), null));
     }
 
     void setLiveRideEnabled(ExtensionCatalog.Entry entry, boolean enabled) {
-        if (enabled && !isEnabled(entry)) return;
+        if (enabled && (!isEnabled(entry) || !entry.requests(Permission.LIVE_RIDE))) return;
         SharedPreferences.Editor editor = dataGrants.edit();
         if (enabled) editor.putString(entry.packageName(), entry.grantKey());
         else editor.remove(entry.packageName());
@@ -502,8 +533,9 @@ public final class ExtensionRuntime {
     }
 
     boolean hasConfigurationAccess(ExtensionCatalog.Entry entry, Scope scope) {
-        return isEnabled(entry) && entry.grantKey().equals(configurationGrants.getString(
-                configurationKey(entry.packageName(), scope), null));
+        return entry.requests(Permission.forScope(scope)) && isEnabled(entry)
+                && entry.grantKey().equals(configurationGrants.getString(
+                        configurationKey(entry.packageName(), scope), null));
     }
 
     private int configurationScopes(ExtensionCatalog.Entry identity) {
@@ -518,7 +550,7 @@ public final class ExtensionRuntime {
     }
 
     void setConfigurationAccess(ExtensionCatalog.Entry entry, Scope scope, boolean enabled) {
-        if (enabled && !isEnabled(entry)) return;
+        if (enabled && (!isEnabled(entry) || !entry.requests(Permission.forScope(scope)))) return;
         String key = configurationKey(entry.packageName(), scope);
         SharedPreferences.Editor editor = configurationGrants.edit();
         if (enabled) editor.putString(key, entry.grantKey());
@@ -724,7 +756,8 @@ public final class ExtensionRuntime {
     }
 
     boolean hasOperationAccess(ExtensionCatalog.Entry entry, int permission) {
-        return supportsOperationPermission(permission) && isEnabled(entry)
+        return entry.requests(Permission.forOperation(permission))
+                && supportsOperationPermission(permission) && isEnabled(entry)
                 && operationGrantValue(entry, permission).equals(operationGrants.getString(
                 operationKey(entry.packageName(), permission), null));
     }
@@ -744,7 +777,8 @@ public final class ExtensionRuntime {
     }
 
     void setOperationAccess(ExtensionCatalog.Entry entry, int permission, boolean enabled) {
-        if (!supportsOperationPermission(permission) || (enabled && !isEnabled(entry))) return;
+        if (enabled && (!supportsOperationPermission(permission) || !isEnabled(entry)
+                || !entry.requests(Permission.forOperation(permission)))) return;
         String key = operationKey(entry.packageName(), permission);
         SharedPreferences.Editor editor = operationGrants.edit();
         if (enabled) editor.putString(key, operationGrantValue(entry, permission));
@@ -788,9 +822,28 @@ public final class ExtensionRuntime {
         });
     }
 
+    private void queryPermissionStates(int uid, String packageName, IOperationResult result) {
+        if (!ownsPackage(uid, packageName)) {
+            ExtensionOperations.respond(result, Status.DENIED, null);
+            return;
+        }
+        main.post(() -> {
+            ExtensionCatalog.Entry entry = findInstalled(packageName);
+            if (entry == null || entry.uid != uid) {
+                ExtensionOperations.respond(result, Status.DENIED, null);
+            } else {
+                ExtensionOperations.respond(result, Status.OK, ExtensionManagement.permissionStates(this, entry));
+            }
+        });
+    }
+
     void performOperation(int uid, String packageName, int operation, Bundle payload, IOperationResult result) {
         if (result == null) {
             ExtensionMapFiles.closeUnclaimed(operation, payload);
+            return;
+        }
+        if (operation == Wire.GET_PERMISSION_STATES) {
+            queryPermissionStates(uid, packageName, result);
             return;
         }
         if (!ownsEnabledPackage(uid, packageName)) {
@@ -951,7 +1004,11 @@ public final class ExtensionRuntime {
     }
 
     private boolean ownsEnabledPackage(int uid, String packageName) {
-        if (packageName == null || !grants.contains(packageName)) return false;
+        return packageName != null && grants.contains(packageName) && ownsPackage(uid, packageName);
+    }
+
+    private boolean ownsPackage(int uid, String packageName) {
+        if (packageName == null) return false;
         String[] owners = context.getPackageManager().getPackagesForUid(uid);
         return owners != null && owners.length == 1 && packageName.equals(owners[0]);
     }

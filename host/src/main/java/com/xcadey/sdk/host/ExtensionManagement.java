@@ -1,6 +1,7 @@
 package com.xcadey.sdk.host;
 
 import android.content.Context;
+import android.os.Bundle;
 import android.content.res.Configuration;
 import android.content.res.Resources;
 
@@ -8,6 +9,7 @@ import com.xcadey.sdk.ConfigurationListener.Scope;
 import com.xcadey.sdk.internal.Wire;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -55,6 +57,7 @@ public final class ExtensionManagement {
             permissions.add(grant);
         }
         details.put("permissions", permissions);
+        details.put("declaresPermissions", entry.declaresPermissions());
         return details;
     }
 
@@ -76,14 +79,46 @@ public final class ExtensionManagement {
     public boolean setPermission(String packageName, String identity, String id, boolean granted) {
         ExtensionCatalog.Entry entry = matchingEntry(packageName, identity);
         if (entry == null || !runtime.isEnabled(entry)) return false;
+        Permission permission = Permission.find(id);
+        if (permission == null || !permission.appliesTo(runtime, entry)) return false;
+        permission.setGranted(runtime, entry, granted);
+        return true;
+    }
+
+    public boolean allowAll(String packageName, String identity, List<String> expected) {
+        ExtensionCatalog.Entry entry = matchingEntry(packageName, identity);
+        if (entry == null || !entry.declaresPermissions() || !runtime.isEnabled(entry)) return false;
+        List<Permission> permissions = new ArrayList<>();
+        List<String> ids = new ArrayList<>();
         for (Permission permission : Permission.values()) {
-            if (permission.name().equals(id)) {
-                if (!runtime.supportsOperationPermission(permission.operation)) return false;
-                permission.setGranted(runtime, entry, granted);
-                return true;
-            }
+            if (!permission.appliesTo(runtime, entry)) continue;
+            permissions.add(permission);
+            ids.add(permission.name());
         }
-        return false;
+        if (permissions.isEmpty() || expected.size() != ids.size()
+                || !new HashSet<>(expected).equals(new HashSet<>(ids))) return false;
+        for (Permission permission : permissions) {
+            if (!permission.isGranted(runtime, entry)) permission.setGranted(runtime, entry, true);
+        }
+        return true;
+    }
+
+    public boolean isInstalledExtension(String packageName) {
+        return runtime.findInstalled(packageName) != null;
+    }
+
+    static Bundle permissionStates(ExtensionRuntime runtime, ExtensionCatalog.Entry entry) {
+        Bundle states = new Bundle();
+        for (Permission permission : Permission.values()) {
+            int state = !entry.requests(permission) ? Wire.PERMISSION_NOT_DECLARED
+                    : !permission.available(runtime, entry) ? Wire.PERMISSION_UNSUPPORTED
+                    : permission.isGranted(runtime, entry) ? Wire.PERMISSION_GRANTED : Wire.PERMISSION_DENIED;
+            states.putInt(permission.name(), state);
+        }
+        Bundle result = new Bundle();
+        result.putBoolean("enabled", runtime.isEnabled(entry));
+        result.putBundle("states", states);
+        return result;
     }
 
     private ExtensionCatalog.Entry matchingEntry(String packageName, String identity) {
@@ -132,10 +167,37 @@ public final class ExtensionManagement {
 
         final String group;
         final int label;
-        private final Scope scope;
-        private final int operation;
+        final Scope scope;
+        final int operation;
+
+        static Permission find(String id) {
+            for (Permission permission : values()) {
+                if (permission.name().equals(id)) return permission;
+            }
+            return null;
+        }
+
+        static Permission forScope(Scope scope) {
+            Scope lookup = scope == Scope.RIDE_ROUTE ? Scope.RIDE_NAVIGATION : scope;
+            for (Permission permission : values()) {
+                if (permission.scope == lookup) return permission;
+            }
+            return null;
+        }
+
+        static Permission forOperation(int operation) {
+            if (operation == 0) return null;
+            for (Permission permission : values()) {
+                if (permission.operation == operation) return permission;
+            }
+            return null;
+        }
 
         boolean appliesTo(ExtensionRuntime runtime, ExtensionCatalog.Entry entry) {
+            return entry.requests(this) && available(runtime, entry);
+        }
+
+        private boolean available(ExtensionRuntime runtime, ExtensionCatalog.Entry entry) {
             if (!runtime.supportsOperationPermission(operation)) return false;
             if (this == BONUS_ACTIONS) return !entry.actions.isEmpty();
             if (this == PUBLISH_FIELD_STREAMS) return !entry.sharedFields.isEmpty();

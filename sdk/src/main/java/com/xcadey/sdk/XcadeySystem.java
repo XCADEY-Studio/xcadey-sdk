@@ -67,6 +67,119 @@ public final class XcadeySystem {
         this.hostComponent = Objects.requireNonNull(hostComponent);
     }
 
+    /** Builds an intent for opening this app's Ride extensions details from the foreground. */
+    public static Intent createPermissionSettingsIntent(Context context) {
+        return permissionSettingsIntent(context.getPackageName(), Wire.HOST_PACKAGE);
+    }
+
+    /** Same as the default helper, targeting the host selected for this system. */
+    public Intent createPermissionSettingsIntent() {
+        return permissionSettingsIntent(context.getPackageName(), hostComponent.getPackageName());
+    }
+
+    private static Intent permissionSettingsIntent(String extensionPackage, String hostPackage) {
+        return new Intent(Wire.PERMISSION_SETTINGS_ACTION)
+                .setComponent(new ComponentName(hostPackage, Wire.PERMISSION_SETTINGS_ACTIVITY))
+                .putExtra(Wire.EXTENSION_PACKAGE_EXTRA, extensionPackage);
+    }
+
+    /**
+     * Reads the caller's permission switches, including when the extension has been disabled.
+     * Call on the main thread. This one-shot request does not affect ride subscriptions.
+     */
+    public Operation getPermissionStates(Consumer<ExtensionPermissionStates> callback) {
+        requireMainThread();
+        PermissionQuery query = new PermissionQuery(Objects.requireNonNull(callback));
+        query.start();
+        return query::cancel;
+    }
+
+    private final class PermissionQuery implements ServiceConnection {
+        private final Consumer<ExtensionPermissionStates> result;
+        private final Runnable timeout = () -> complete(ExtensionPermissionStates.Status.UNAVAILABLE, null);
+        private boolean registered;
+        private boolean finished;
+
+        PermissionQuery(Consumer<ExtensionPermissionStates> result) {
+            this.result = result;
+        }
+
+        void start() {
+            Intent intent = new Intent(Wire.HOST_ACTION).setComponent(hostComponent);
+            try {
+                boolean connected = context.bindService(intent, this, Context.BIND_AUTO_CREATE);
+                registered = true;
+                if (connected) main.postDelayed(timeout, 5_000);
+                else timeout.run();
+            } catch (SecurityException unavailable) {
+                timeout.run();
+            }
+        }
+
+        @Override public void onServiceConnected(ComponentName name, IBinder service) {
+            if (finished) return;
+            IXcadeyHost host = IXcadeyHost.Stub.asInterface(service);
+            try {
+                // A negative minor elicits the host version without registering a ride listener.
+                host.subscribeRideState(context.getPackageName(), Wire.PROTOCOL_MAJOR, -1,
+                        new IRideStateListener.Stub() {
+                            @Override public void onStatus(int status, int major, int minor) {
+                                main.post(() -> query(host, major, minor));
+                            }
+
+                            @Override public void onRideState(int ignored) {}
+                        });
+            } catch (RemoteException unavailable) {
+                timeout.run();
+            }
+        }
+
+        private void query(IXcadeyHost host, int major, int minor) {
+            if (finished) return;
+            if (major != Wire.PROTOCOL_MAJOR || minor < Wire.PERMISSION_STATES_MINOR) {
+                complete(ExtensionPermissionStates.Status.UNSUPPORTED, null);
+                return;
+            }
+            try {
+                host.performOperation(context.getPackageName(), Wire.GET_PERMISSION_STATES, Bundle.EMPTY,
+                        new IOperationResult.Stub() {
+                            @Override public void onComplete(int status, Bundle payload) {
+                                main.post(() -> {
+                                    OperationResult.Status reply = OperationResult.Status.fromWire(status);
+                                    if (reply == OperationResult.Status.OK && payload != null) {
+                                        complete(ExtensionPermissionStates.Status.OK, payload);
+                                    } else if (reply == OperationResult.Status.DENIED) {
+                                        complete(ExtensionPermissionStates.Status.DENIED, null);
+                                    } else {
+                                        timeout.run();
+                                    }
+                                });
+                            }
+                        });
+            } catch (RemoteException unavailable) {
+                timeout.run();
+            }
+        }
+
+        @Override public void onServiceDisconnected(ComponentName name) { timeout.run(); }
+        @Override public void onBindingDied(ComponentName name) { timeout.run(); }
+        @Override public void onNullBinding(ComponentName name) { timeout.run(); }
+
+        private void complete(ExtensionPermissionStates.Status status, Bundle payload) {
+            if (finished) return;
+            cancel();
+            result.accept(new ExtensionPermissionStates(status, payload));
+        }
+
+        void cancel() {
+            requireMainThread();
+            if (finished) return;
+            finished = true;
+            main.removeCallbacks(timeout);
+            if (registered) context.unbindService(this);
+        }
+    }
+
     /** Replaces any active subscription. Call from the main thread. */
     public void connect(Listener listener) {
         start(listener, null, 0, null, 0);

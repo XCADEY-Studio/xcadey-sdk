@@ -1,6 +1,8 @@
 package com.xcadey.sdk.host;
 
 import android.app.Activity;
+import android.content.Intent;
+import android.os.BadParcelableException;
 import android.os.Bundle;
 import android.view.ViewGroup;
 import android.widget.Button;
@@ -10,17 +12,34 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import com.xcadey.sdk.internal.Wire;
+
+import java.util.ArrayList;
 import java.util.List;
 
 /** User-controlled enable and disable for extensions declaring the host protocol. */
 public final class ExtensionManagerActivity extends Activity {
     private ExtensionRuntime runtime;
     private LinearLayout list;
+    private String targetPackage;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         runtime = ExtensionRuntime.get(this);
+        if (Wire.PERMISSION_SETTINGS_ACTION.equals(getIntent().getAction())) {
+            Intent intent = getIntent();
+            try {
+                targetPackage = intent.getStringExtra(Wire.EXTENSION_PACKAGE_EXTRA);
+            } catch (BadParcelableException malformed) {
+                finish();
+                return;
+            }
+            if (targetPackage == null || targetPackage.length() > 255) {
+                finish();
+                return;
+            }
+        }
         ScrollView scroll = new ScrollView(this);
         list = new LinearLayout(this);
         list.setOrientation(LinearLayout.VERTICAL);
@@ -45,6 +64,7 @@ public final class ExtensionManagerActivity extends Activity {
         list.addView(title);
 
         List<ExtensionCatalog.Entry> entries = runtime.installed();
+        if (targetPackage != null) entries.removeIf(entry -> !targetPackage.equals(entry.packageName()));
         if (entries.isEmpty()) {
             TextView empty = new TextView(this);
             empty.setText(R.string.xcadey_host_empty);
@@ -81,13 +101,39 @@ public final class ExtensionManagerActivity extends Activity {
                 });
             });
             if (enabled) {
+                if (!entry.declaresPermissions()) {
+                    TextView legacy = new TextView(this);
+                    legacy.setText(R.string.xcadey_host_legacy_permissions);
+                    list.addView(legacy);
+                }
+                List<String> permissionIds = new ArrayList<>();
+                boolean canAllowAll = false;
+                for (ExtensionManagement.Permission permission : ExtensionManagement.Permission.values()) {
+                    if (!permission.appliesTo(runtime, entry)) continue;
+                    permissionIds.add(permission.name());
+                    canAllowAll |= !permission.isGranted(runtime, entry);
+                }
+                ExtensionManagement management = new ExtensionManagement(this);
+                if (entry.declaresPermissions() && canAllowAll) {
+                    Button allowAll = new Button(this);
+                    allowAll.setText(R.string.xcadey_host_allow_all);
+                    allowAll.setOnClickListener(view -> {
+                        if (!management.allowAll(entry.packageName(), entry.grantKey(), permissionIds)) {
+                            Toast.makeText(this, R.string.xcadey_host_update_failed, Toast.LENGTH_SHORT).show();
+                        }
+                        render();
+                    });
+                    list.addView(allowAll);
+                }
                 for (ExtensionManagement.Permission permission : ExtensionManagement.Permission.values()) {
                     if (!permission.appliesTo(runtime, entry)) continue;
                     CheckBox grant = new CheckBox(this);
                     grant.setText(permission.label);
                     grant.setChecked(permission.isGranted(runtime, entry));
-                    grant.setOnCheckedChangeListener((view, checked) ->
-                            permission.setGranted(runtime, entry, checked));
+                    grant.setOnCheckedChangeListener((view, checked) -> {
+                        management.setPermission(entry.packageName(), entry.grantKey(), permission.name(), checked);
+                        render();
+                    });
                     list.addView(grant);
                 }
             }

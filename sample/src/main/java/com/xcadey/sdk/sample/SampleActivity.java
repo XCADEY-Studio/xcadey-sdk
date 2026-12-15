@@ -1,6 +1,8 @@
 package com.xcadey.sdk.sample;
 
 import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.ActivityNotFoundException;
 import android.content.ComponentName;
 import android.content.Intent;
 import android.graphics.Bitmap;
@@ -20,12 +22,14 @@ import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import com.xcadey.sdk.BikeConfiguration;
 import com.xcadey.sdk.ConfigurationListener;
 import com.xcadey.sdk.ActiveRideProfile;
 import com.xcadey.sdk.AudioAlertSettings;
 import com.xcadey.sdk.DeviceInfo;
+import com.xcadey.sdk.ExtensionPermissionStates;
 import com.xcadey.sdk.ExtensionRadio;
 import com.xcadey.sdk.ExtensionNotification;
 import com.xcadey.sdk.ExtensionRideAlert;
@@ -96,6 +100,7 @@ public final class SampleActivity extends Activity implements XcadeySystem.Liste
     private Integer workoutRpeTestTenths;
     private XcadeySystem system;
     private TextView statusText;
+    private XcadeySystem.Operation permissionQuery;
     private TextView rideText;
     private TextView metricsText;
     private TextView lapText;
@@ -254,6 +259,10 @@ public final class SampleActivity extends Activity implements XcadeySystem.Liste
         Button disconnect = new Button(this);
         disconnect.setText("Disconnect");
         disconnect.setOnClickListener(view -> system.disconnect());
+        LinearLayout permissionButtons = new LinearLayout(this);
+        addAction(permissionButtons, "Read permissions", this::showPermissions);
+        addAction(permissionButtons, "Open permissions", this::openPermissions);
+        content.addView(permissionButtons);
         content.addView(statusText);
         content.addView(rideText);
         content.addView(metricsText);
@@ -662,6 +671,32 @@ public final class SampleActivity extends Activity implements XcadeySystem.Liste
     private boolean observesOnlyMapZoom() {
         return BuildConfig.DEBUG && getIntent().getBooleanExtra("com.xcadey.sdk.sample.MAP_ZOOM_ONLY", false);
     }
+    private void showPermissions() {
+        if (permissionQuery != null) permissionQuery.cancel();
+        permissionQuery = system.getPermissionStates(snapshot -> {
+            if (isFinishing() || isDestroyed()) return;
+            StringBuilder message = new StringBuilder(snapshot.status().name());
+            if (snapshot.status() == ExtensionPermissionStates.Status.OK) {
+                message.append("\nExtension enabled: ").append(snapshot.isExtensionEnabled());
+                snapshot.states().forEach((id, state) ->
+                        message.append("\n").append(id).append(" · ").append(state));
+            }
+            new AlertDialog.Builder(this)
+                    .setTitle("Permission states")
+                    .setMessage(message.toString())
+                    .setPositiveButton(android.R.string.ok, null)
+                    .show();
+        });
+    }
+
+    private void openPermissions() {
+        try {
+            startActivity(system.createPermissionSettingsIntent());
+        } catch (ActivityNotFoundException | SecurityException unavailable) {
+            Toast.makeText(this, "Open Extensions → Ride extensions on the host", Toast.LENGTH_LONG).show();
+        }
+    }
+
     private void addAction(LinearLayout row, String label, Runnable action) {
         Button button = new Button(this);
         button.setText(label);
@@ -1408,6 +1443,7 @@ public final class SampleActivity extends Activity implements XcadeySystem.Liste
 
     @Override
     protected void onDestroy() {
+        if (permissionQuery != null) permissionQuery.cancel();
         displayTest.removeCallbacksAndMessages(null);
         system.disconnect();
         super.onDestroy();

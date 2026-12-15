@@ -4,4 +4,7 @@
     <string name="ride_status">Ride state %1$s</string>
     <string name="mark_ride">Add FIT marker</string>
     <string name="marker_result">FIT marker result %1$s</string>
+    <string name="permission_settings">Open ride extension settings</string>
+    <string name="fit_permission_status">FIT permission %1$s</string>
+    <string name="permission_settings_unavailable">Open Extensions → Ride extensions on your bike computer.</string>
 </resources>

@@ -1,4 +1,5 @@
 <xcadey-extension id="ride-dashboard">
+    <permissions />
     <ride-layout
         id="dashboard-page"
         label="@string/dashboard_name"

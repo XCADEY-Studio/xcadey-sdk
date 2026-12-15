@@ -1,4 +1,35 @@
 <xcadey-extension id="ride-state-sample" mapLayer="true" fitFile="true">
+    <permissions>
+        <permission id="LIVE_RIDE"/>
+        <permission id="PUBLISH_FIELD_STREAMS"/>
+        <permission id="READ_FIELD_STREAMS"/>
+        <permission id="PUBLISH_NAMED_FIELDS"/>
+        <permission id="READ_NAMED_FIELDS"/>
+        <permission id="ACTIVE_PROFILE"/>
+        <permission id="RIDE_WORKOUT"/>
+        <permission id="RIDE_CONTROL"/>
+        <permission id="RIDE_UI"/>
+        <permission id="BONUS_ACTIONS"/>
+        <permission id="FIT"/>
+        <permission id="RIDER_PROFILE"/>
+        <permission id="BIKES"/>
+        <permission id="SAVED_SENSORS"/>
+        <permission id="LOCATION"/>
+        <permission id="NAVIGATION"/>
+        <permission id="MAP_ZOOM"/>
+        <permission id="MAP"/>
+        <permission id="OFFLINE_OVERLAYS"/>
+        <permission id="IMPORT_COURSE"/>
+        <permission id="SAVED_POIS"/>
+        <permission id="EXTENSION_SENSORS"/>
+        <permission id="RADIOS"/>
+        <permission id="DEVICE_INFO"/>
+        <permission id="DEVICE_SERIAL"/>
+        <permission id="NETWORK"/>
+        <permission id="REMINDERS"/>
+        <permission id="WALLPAPER"/>
+        <permission id="AUDIO_SETTINGS"/>
+    </permissions>
     <bonus-action id="record-fuel" label="记录补给" />
     <bonus-action id="open-settings" label="打开扩展设置" />
     <notification-action id="notice-detail" activity="com.xcadey.sdk.sample.SampleNotificationActivity" />

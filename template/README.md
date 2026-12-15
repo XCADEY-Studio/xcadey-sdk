@@ -35,3 +35,13 @@ file-based Maven repository first and point the template at that repository.
 
 See the [integration and release guide](../doc/扩展开发与分发.md) for Kotlin
 examples, FIT field limits and signing instructions.
+
+## Try permission settings
+
+The template declares only `FIT` in `res/xml/extension_info.xml`. On a host
+with protocol 1.60, launch the template before enabling the extension and tap
+**Open ride extension settings**. Enable the extension and grant FIT access
+using the switch or **Allow all**. Return to the template to see the updated
+permission state. During a recording, **Add FIT marker** becomes available.
+On an older host, open **Extensions → Ride extensions** manually and grant
+FIT access there.
