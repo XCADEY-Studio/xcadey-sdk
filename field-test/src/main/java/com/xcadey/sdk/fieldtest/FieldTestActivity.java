@@ -15,7 +15,6 @@ import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -151,9 +150,6 @@ public final class FieldTestActivity extends Activity {
         }
         FieldTestActions.run(this, action, asset, uri, message -> {
             if (!isDestroyed()) status.setText(message);
-            if (action == FieldTestActions.Action.IMPORT) {
-                Toast.makeText(getApplicationContext(), message, Toast.LENGTH_SHORT).show();
-            }
         });
     }
 }
