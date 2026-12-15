@@ -11,6 +11,12 @@ SITES = {
     "shenzhen": ("深圳南山科技园", 22.5535, 113.9460),
     "guangzhou": ("广州越秀", 23.1305, 113.2624),
 }
+# The GPX import fixtures stay at their original locations. Only the Shenzhen
+# overlay moves to the selected field-test area.
+OVERLAY_CENTERS = {
+    "shenzhen": (22.56227, 113.93650),
+    "guangzhou": SITES["guangzhou"][1:],
+}
 SHAPES = (
     ((-.008, -.010), (-.008, .010), (.008, .010), (.008, -.010), (-.008, -.010)),
     ((-.008, -.010), (.008, .010)),
@@ -18,13 +24,19 @@ SHAPES = (
 )
 
 
-def create_osm(path):
+def overlay_bounds():
+    latitudes, longitudes = zip(*OVERLAY_CENTERS.values())
+    return min(latitudes) - .009, min(longitudes) - .011, max(latitudes) + .009, max(longitudes) + .011
+
+
+def create_osm(path, bounds):
     osm = ET.Element("osm", version="0.6", generator="XCADEY field-test fixtures")
-    ET.SubElement(osm, "bounds", minlat="22.544", minlon="113.251",
-                  maxlat="23.140", maxlon="113.958")
+    ET.SubElement(osm, "bounds", **dict(zip(
+        ("minlat", "minlon", "maxlat", "maxlon"), (f"{value:.7f}" for value in bounds))))
     node_id = 1
     ways = []
-    for title, latitude, longitude in SITES.values():
+    for slug, (latitude, longitude) in OVERLAY_CENTERS.items():
+        title = SITES[slug][0]
         for offsets in SHAPES:
             refs = []
             for dy, dx in offsets:
@@ -69,11 +81,12 @@ def main():
     ASSETS.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as temp:
         source = Path(temp) / "guangdong.osm"
-        create_osm(source)
+        bounds = overlay_bounds()
+        create_osm(source, bounds)
         output = ASSETS / "guangdong-field-test.map"
         subprocess.run([args.osmosis, "--read-xml", f"file={source}",
                         "--mapfile-writer", f"file={output}", "type=ram",
-                        "bbox=22.544,113.251,23.140,113.958",
+                        "bbox=" + ",".join(f"{value:.7f}" for value in bounds),
                         "zoom-interval-conf=8,6,11,13,12,14,15,15,19"], check=True)
     for slug, (title, latitude, longitude) in SITES.items():
         make_gpx(slug, title, latitude, longitude)
