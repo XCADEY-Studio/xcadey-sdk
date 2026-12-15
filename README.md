@@ -53,6 +53,12 @@ build the bundled [template](template/README.md). It resolves
 `com.xcadey:xcadey-sdk:0.1.0-rc.3` from the bundled Maven repository. The
 [integration and release guide](doc/扩展开发与分发.md) covers setup, FIT and signing.
 
+## Acknowledgments
+
+Thanks to [matiasozdy](https://github.com/matiasozdy) for contributing offline
+map overlays and GPX course import in [PR #1](https://github.com/XCADEY-Studio/xcadey-sdk/pull/1)
+and informing the permission declaration design in `extension_info.xml`.
+
 ## Build
 
 Use JDK 17 or newer and Android SDK Platform 36.
