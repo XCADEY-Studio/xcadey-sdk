@@ -35,4 +35,7 @@
     <string name="xcadey_host_notifications">扩展通知</string>
     <string name="xcadey_host_disable">撤销骑行状态授权</string>
     <string name="xcadey_host_enable_failed">无法启用扩展，请检查扩展版本。</string>
+    <string name="xcadey_host_allow_all">全部允许</string>
+    <string name="xcadey_host_legacy_permissions">此扩展尚未声明所需权限。</string>
+    <string name="xcadey_host_update_failed">无法更新扩展设置。</string>
 </resources>

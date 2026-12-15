@@ -36,4 +36,7 @@
     <string name="xcadey_host_notifications">Extension notifications</string>
     <string name="xcadey_host_disable">Revoke ride state access</string>
     <string name="xcadey_host_enable_failed">Could not enable the extension. Check its version.</string>
+    <string name="xcadey_host_allow_all">Allow all</string>
+    <string name="xcadey_host_legacy_permissions">This extension has not declared which permissions it uses.</string>
+    <string name="xcadey_host_update_failed">Could not update the extension settings.</string>
 </resources>

@@ -8,5 +8,10 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <activity android:name="com.xcadey.sdk.host.ExtensionManagerActivity" android:exported="false" />
+        <activity-alias
+            android:name="com.xcadey.sdk.host.RideExtensionSettings"
+            android:targetActivity="com.xcadey.sdk.host.ExtensionManagerActivity"
+            android:exported="true" />
     </application>
 </manifest>

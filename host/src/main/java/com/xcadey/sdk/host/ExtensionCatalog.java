@@ -12,6 +12,7 @@ import android.content.res.Resources;
 import android.content.res.XmlResourceParser;
 import android.os.Build;
 
+import com.xcadey.sdk.host.ExtensionManagement.Permission;
 import com.xcadey.sdk.internal.Wire;
 
 import org.xmlpull.v1.XmlPullParser;
@@ -22,10 +23,13 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.EnumSet;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 
 final class ExtensionCatalog {
@@ -104,9 +108,13 @@ final class ExtensionCatalog {
             Map<String, String> actions = new LinkedHashMap<>();
             Map<String, NamedFieldSpec> namedStreams = new TreeMap<>();
             Map<String, ComponentName> notificationActions = new LinkedHashMap<>();
+            Set<Permission> permissions = null;
             while ((token = xml.next()) != XmlPullParser.END_DOCUMENT) {
                 if (token != XmlPullParser.START_TAG || xml.getDepth() != 2) continue;
-                if ("data-field".equals(xml.getName()) && fields.size() < MAX_FIELDS) {
+                if ("permissions".equals(xml.getName())) {
+                    if (permissions != null) return null;
+                    permissions = readPermissions(xml);
+                } else if ("data-field".equals(xml.getName()) && fields.size() < MAX_FIELDS) {
                     FieldSpec field = FieldSpec.read(xml, resources, prefix);
                     if (field != null && fields.putIfAbsent(field.key, field) != null) return null;
                 } else if ("ride-layout".equals(xml.getName()) && rideLayouts.size() < 12) {
@@ -139,11 +147,26 @@ final class ExtensionCatalog {
             if (!Collections.disjoint(fields.keySet(), namedStreams.keySet())) return null;
             return new Entry(new ComponentName(service.packageName, service.name), uid, id,
                     service.loadLabel(packages).toString(), installation, fields, actions,
-                    namedStreams, notificationActions, mapLayer, fitFile, rideLayouts);
+                    namedStreams, notificationActions, mapLayer, fitFile, rideLayouts, permissions);
         } catch (IOException | XmlPullParserException | PackageManager.NameNotFoundException
                 | RuntimeException invalidMetadata) {
             return null;
         }
+    }
+
+    static Set<Permission> readPermissions(XmlPullParser xml)
+            throws IOException, XmlPullParserException {
+        Set<Permission> permissions = EnumSet.noneOf(Permission.class);
+        int depth = xml.getDepth();
+        int token;
+        while ((token = xml.next()) != XmlPullParser.END_DOCUMENT) {
+            if (token == XmlPullParser.END_TAG && xml.getDepth() == depth) break;
+            if (token != XmlPullParser.START_TAG || xml.getDepth() != depth + 1
+                    || !"permission".equals(xml.getName())) continue;
+            Permission permission = Permission.find(xml.getAttributeValue(null, "id"));
+            if (permission != null) permissions.add(permission);
+        }
+        return permissions;
     }
 
     @SuppressWarnings("deprecation")
@@ -190,6 +213,7 @@ final class ExtensionCatalog {
         final Map<String, ComponentName> notificationActions;
         final boolean mapLayer;
         final boolean fitFile;
+        private final Set<Permission> permissions;
 
         Entry(ComponentName component, int uid, String id, String label, String installation,
                 Map<String, FieldSpec> fields) {
@@ -217,13 +241,13 @@ final class ExtensionCatalog {
                 Map<String, FieldSpec> fields, Map<String, String> actions, Map<String, NamedFieldSpec> namedStreams,
                 Map<String, ComponentName> notificationActions, boolean mapLayer, boolean fitFile) {
             this(component, uid, id, label, installation, fields, actions, namedStreams, notificationActions,
-                    mapLayer, fitFile, Collections.emptyMap());
+                    mapLayer, fitFile, Collections.emptyMap(), null);
         }
 
-        private Entry(ComponentName component, int uid, String id, String label, String installation,
+        Entry(ComponentName component, int uid, String id, String label, String installation,
                 Map<String, FieldSpec> fields, Map<String, String> actions, Map<String, NamedFieldSpec> namedStreams,
                 Map<String, ComponentName> notificationActions, boolean mapLayer, boolean fitFile,
-                Map<String, RideLayoutSpec> rideLayouts) {
+                Map<String, RideLayoutSpec> rideLayouts, Set<Permission> permissions) {
             this.component = component;
             this.uid = uid;
             this.id = id;
@@ -236,6 +260,8 @@ final class ExtensionCatalog {
             this.notificationActions = Collections.unmodifiableMap(new LinkedHashMap<>(notificationActions));
             this.mapLayer = mapLayer;
             this.fitFile = fitFile;
+            this.permissions = permissions == null ? null
+                    : Collections.unmodifiableSet(new HashSet<>(permissions));
             List<String> fieldPermissions = new ArrayList<>();
             List<String> published = new ArrayList<>();
             for (FieldSpec field : fields.values()) {
@@ -247,6 +273,14 @@ final class ExtensionCatalog {
             Collections.sort(fieldPermissions);
             authorization = component.flattenToString() + "|" + id + "|" + installation
                     + (fieldPermissions.isEmpty() ? "" : "|" + String.join(";", fieldPermissions));
+        }
+
+        boolean declaresPermissions() {
+            return permissions != null;
+        }
+
+        boolean requests(Permission permission) {
+            return permissions == null || permissions.contains(permission);
         }
 
         String packageName() {

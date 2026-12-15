@@ -3,7 +3,16 @@ package com.xcadey.sdk.internal;
 /** Stable identifiers used by the Android services on both sides of the SDK. */
 public final class Wire {
     public static final int PROTOCOL_MAJOR = 1;
-    public static final int PROTOCOL_MINOR = 59;
+    public static final int PROTOCOL_MINOR = 60;
+    public static final int PERMISSION_STATES_MINOR = 60;
+    public static final int GET_PERMISSION_STATES = -1;
+    public static final int PERMISSION_DENIED = 0;
+    public static final int PERMISSION_GRANTED = 1;
+    public static final int PERMISSION_NOT_DECLARED = 2;
+    public static final int PERMISSION_UNSUPPORTED = 3;
+    public static final String PERMISSION_SETTINGS_ACTION = "com.xcadey.sdk.action.PERMISSION_SETTINGS";
+    public static final String PERMISSION_SETTINGS_ACTIVITY = "com.xcadey.sdk.host.RideExtensionSettings";
+    public static final String EXTENSION_PACKAGE_EXTRA = "com.xcadey.sdk.extra.EXTENSION_PACKAGE";
     public static final int MAP_FILE_MINOR = 59;
     public static final int HEART_RATE_RESERVE_METRICS_MINOR = 58;
     public static final int SOLAR_RIDE_METRICS_MINOR = 54;

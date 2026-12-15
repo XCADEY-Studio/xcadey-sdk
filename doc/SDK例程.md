@@ -7,6 +7,8 @@
 | 仪表盘 | 两套静态整页布局、逐格样式、替换宿主字段 | 支持扩展布局的 Alpha800 |
 | 模拟宿主 | 无码表时检查授权、状态流、手动发布指标及图形预览 | Android 8.1 或更高版本的设备或模拟器 |
 
+在支持协议 1.60 的宿主上，可在 SDK ride state sample 点 **Read permissions** 查看宿主返回的全部开关状态，点 **Open permissions** 跳到示例的详情页。先在未启用时查询一次，再启用扩展并授权后重新查询，确认所选的开关显示为 `GRANTED`。 [示例 Activity](../sample/src/main/java/com/xcadey/sdk/sample/SampleActivity.java)
+
 ## 构建和选择 APK
 
 在发布候选包（`0.1.0-rc.2`）或 SDK 源码根目录运行。构建环境为 JDK 17 或更新版本及 Android SDK Platform 36，Windows 将 `./gradlew` 换成 `gradlew.bat`。

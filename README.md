@@ -128,6 +128,60 @@ one metric update in flight per listener and sends the newest pending snapshot
 after it is acknowledged. Lap events include the manual, distance, or time
 trigger. Joining a ride starts with the current snapshots and future laps.
 
+## Declare and check permissions
+
+Host protocol **1.60** lets an extension specify which switches appear in its
+Ride extensions settings. Add a single `permissions` element to
+`extension_info.xml` and declare each switch the extension uses.
+
+```xml
+<xcadey-extension id="weather-alerts">
+    <permissions>
+        <permission id="REMINDERS" />
+        <permission id="NETWORK" />
+    </permissions>
+</xcadey-extension>
+```
+
+The rider enables the extension and then grants switches individually or taps
+**Allow all**. The host only shows switches that apply to the extension and
+are supported by the device. Use `<permissions />` when the extension needs
+only basic ride state, ordinary ride fields, or layouts. Leave the element out
+for the legacy settings behavior. On adoption, existing grants that match the
+declaration are kept. Newly requested switches start off, and a removed switch
+requires rider consent if the extension later requests it again. Older hosts
+use their existing settings behavior.
+
+Call `getPermissionStates` on the main thread. The callback works before the
+rider enables the extension and returns the enabled flag and a read-only map
+of all permission IDs known to the host. `GRANTED` and `DENIED` describe the
+effective grant. `NOT_DECLARED` means the extension has a declaration that
+omits the switch. `UNSUPPORTED` means the switch is unavailable for this host
+or extension. Check the snapshot status first. An older host returns
+`UNSUPPORTED` for the query, and a missing or unreachable host returns
+`UNAVAILABLE`. Operation callbacks still determine whether any particular
+request can run.
+
+```kotlin
+val system = XcadeySystem(this)
+system.getPermissionStates { snapshot ->
+    if (snapshot.status() == ExtensionPermissionStates.Status.OK) {
+        renderFitPermission(snapshot.isExtensionEnabled(), snapshot.state("FIT"))
+    }
+}
+
+try {
+    startActivity(system.createPermissionSettingsIntent())
+} catch (_: ActivityNotFoundException) {
+    showManualSettingsPath() // Extensions → Ride extensions
+}
+```
+
+Launch the settings Intent in response to a rider action from a foreground
+Activity. It opens the calling extension's details even while disabled.
+See the [permission ID reference](doc/扩展开发与分发.md#声明和查询权限) and
+the [FIT marker template](template/src/main/java/com/xcadey/template/ExtensionActivity.java).
+
 ## Provide a ride data field
 
 Add a `data-field` element to the extension XML. Use a stable ID, a display

@@ -1,4 +1,9 @@
 <xcadey-extension id="guangdong-field-test">
+    <permissions>
+        <permission id="BONUS_ACTIONS"/>
+        <permission id="OFFLINE_OVERLAYS"/>
+        <permission id="IMPORT_COURSE"/>
+    </permissions>
     <bonus-action id="install" label="路测图层 A · 青色" />
     <bonus-action id="replace" label="路测图层 B · 紫色" />
     <bonus-action id="remove" label="移除路测图层" />
