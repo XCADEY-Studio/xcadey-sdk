@@ -1,19 +1,19 @@
-# XCADEY SDK 0.1.0-rc.2 Acceptance Checklist
+# XCADEY SDK 0.1.0-rc.3 Acceptance Checklist
 
 [简体中文](RELEASE_CHECKLIST.zh-CN.md) · [English release notes](RELEASE_NOTES.md)
 
 ## Artifacts and version
 
-- [ ] Confirm that the ZIP, checksum file and extracted root use `xcadey-sdk-0.1.0-rc.2`.
-- [ ] Confirm that the Maven path, POM and Gradle module metadata use `com.xcadey:xcadey-sdk:0.1.0-rc.2`. Check for the AAR, source JAR, POM and module metadata.
-- [ ] Confirm that `xcadeySdkVersion` in the root and `template/`, the starter APK version name, both release notes and the integration docs use `0.1.0-rc.2`. Inspect the AAR for host protocol 1.59 and minimum Android API 27.
+- [ ] Confirm that the ZIP, checksum file and extracted root use `xcadey-sdk-0.1.0-rc.3`.
+- [ ] Confirm that the Maven path, POM and Gradle module metadata use `com.xcadey:xcadey-sdk:0.1.0-rc.3`. Check for the AAR, source JAR, POM and module metadata.
+- [ ] Confirm that `xcadeySdkVersion` in the root and `template/`, the starter APK version name, both release notes and the integration docs use `0.1.0-rc.3`. Inspect the AAR for host protocol 1.60 and minimum Android API 27.
 - [ ] Run Android SDK Build Tools `apksigner verify <APK>` on each of the four debug APKs in `samples/`. Check both languages of the release notes and checklist and verify the bundled Markdown links.
 
 From the directory containing the ZIP, run:
 
 ```sh
-shasum -a 256 -c xcadey-sdk-0.1.0-rc.2.zip.sha256
-unzip -t xcadey-sdk-0.1.0-rc.2.zip
+shasum -a 256 -c xcadey-sdk-0.1.0-rc.3.zip.sha256
+unzip -t xcadey-sdk-0.1.0-rc.3.zip
 ```
 
 ## Build the extracted package
@@ -43,7 +43,8 @@ Use `gradlew.bat` on Windows. Add `--offline` when Gradle and the Android build 
 ## Regression and hardware evidence
 
 - [ ] From the SDK source checkout, run `./gradlew :sdk:assembleRelease :host:assembleRelease :host:testDebugUnitTest` and record the unit test count.
-- [ ] Compare the unpacked AAR and SDK source JAR with the validated `rc.1` baseline. Check the protocol 1.59 additions and the existing API signatures. ZIP and JAR container timestamps can vary independently.
+- [ ] Compare the unpacked AAR and SDK source JAR with the published `rc.2` baseline. Check the protocol 1.60 additions and the existing API signatures. ZIP and JAR container timestamps can vary independently.
+- [ ] On Alpha800, check declared and legacy permission lists, individual and bulk grants, SDK queries, settings navigation, and revocation when a declaration is removed. Confirm a protocol 1.59 host reports `UNSUPPORTED` for the new query.
 - [ ] Check the hardware record for the seven examples, controlled GPS replay and relay through a paired phone. Record the candidate build result and the hardware baseline version used. [Alpha800 hardware validation record in Chinese](doc/Alpha800真机验证记录.md)
 
 ## Production channel checks

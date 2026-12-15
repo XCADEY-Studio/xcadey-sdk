@@ -1,19 +1,19 @@
-# XCADEY SDK 0.1.0-rc.2 验收清单
+# XCADEY SDK 0.1.0-rc.3 验收清单
 
 [English](RELEASE_CHECKLIST.md) · [中文发布说明](RELEASE_NOTES.zh-CN.md)
 
 ## 工件和版本
 
-- [ ] 核对 ZIP、校验文件和解压根目录均使用 `xcadey-sdk-0.1.0-rc.2`。
-- [ ] 核对 Maven 路径、POM 和 Gradle 模块元数据使用 `com.xcadey:xcadey-sdk:0.1.0-rc.2`。确认 AAR、源码 JAR、POM 和模块元数据完整。
-- [ ] 核对根目录和 `template/` 的 `xcadeySdkVersion`、模板 APK 的版本名、两份发布说明和接入文档均为 `0.1.0-rc.2`。检查 AAR 的宿主协议为 1.59，最低 Android 版本为 API 27。
+- [ ] 核对 ZIP、校验文件和解压根目录均使用 `xcadey-sdk-0.1.0-rc.3`。
+- [ ] 核对 Maven 路径、POM 和 Gradle 模块元数据使用 `com.xcadey:xcadey-sdk:0.1.0-rc.3`。确认 AAR、源码 JAR、POM 和模块元数据完整。
+- [ ] 核对根目录和 `template/` 的 `xcadeySdkVersion`、模板 APK 的版本名、两份发布说明和接入文档均为 `0.1.0-rc.3`。检查 AAR 的宿主协议为 1.60，最低 Android 版本为 API 27。
 - [ ] 用 Android SDK Build Tools 的 `apksigner verify <APK>` 分别检查 `samples/` 中四个调试 APK。检查两套语言的发布说明和验收清单均可读，包内 Markdown 链接可打开。
 
 从 ZIP 所在目录执行：
 
 ```sh
-shasum -a 256 -c xcadey-sdk-0.1.0-rc.2.zip.sha256
-unzip -t xcadey-sdk-0.1.0-rc.2.zip
+shasum -a 256 -c xcadey-sdk-0.1.0-rc.3.zip.sha256
+unzip -t xcadey-sdk-0.1.0-rc.3.zip
 ```
 
 ## 解压后完整构建
@@ -43,7 +43,8 @@ Windows 使用 `gradlew.bat`。如果本机已缓存 Gradle 与 Android 构建�
 ## 回归与真机依据
 
 - [ ] 在 SDK 源码目录运行 `./gradlew :sdk:assembleRelease :host:assembleRelease :host:testDebugUnitTest`，记录通过的单测数。
-- [ ] 比较候选与已验收 `rc.1` 的解包 AAR 和 SDK 源码 JAR，核对协议 1.59 的新增接口和已有接口的签名。ZIP 和 JAR 的容器时间戳可独立变化。
+- [ ] 比较候选与已发布 `rc.2` 的解包 AAR 和 SDK 源码 JAR，核对协议 1.60 的新增接口和已有接口的签名。ZIP 和 JAR 的容器时间戳可独立变化。
+- [ ] 在 Alpha800 上核对声明权限与旧权限列表、单项和批量授权、SDK 查询、设置跳转及移除声明后的权限撤销。确认 1.59 宿主的查询返回 `UNSUPPORTED`。
 - [ ] 对照真机记录确认七个例程，以及受控 GPS 回放和实际手机中继的补测范围。记录候选构建结果和所引用的真机基线版本。 [Alpha800 真机验证记录](doc/Alpha800真机验证记录.md)
 
 ## 正式渠道核对
