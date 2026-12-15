@@ -1,0 +1,24 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
+    <queries>
+        <package android:name="com.xcadey.bike_computer" />
+    </queries>
+    <application android:label="广东路测工具" android:allowBackup="false"
+        android:theme="@android:style/Theme.Material.Light.NoActionBar">
+        <activity android:name=".FieldTestActivity" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <service android:name=".FieldTestExtension" android:exported="true"
+            android:label="广东路测工具"
+            android:permission="com.xcadey.bike_computer.permission.BIND_XCADEY_EXTENSION">
+            <intent-filter>
+                <action android:name="com.xcadey.sdk.action.EXTENSION" />
+            </intent-filter>
+            <meta-data android:name="com.xcadey.sdk.EXTENSION_INFO"
+                android:resource="@xml/extension_info" />
+        </service>
+    </application>
+</manifest>

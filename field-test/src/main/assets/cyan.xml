@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rendertheme xmlns="http://mapsforge.org/renderTheme" version="5"
+    map-background="#00000000" map-background-outside="#00000000">
+    <rule e="way" k="highway" v="path" zoom-min="13">
+        <line stroke="#FF153442" stroke-width="7" />
+        <line stroke="#FF26E6FF" stroke-width="4" />
+        <pathText k="name" font-size="13" fill="#FF052E35" stroke="#FFFFFFFF" stroke-width="2" />
+    </rule>
+</rendertheme>

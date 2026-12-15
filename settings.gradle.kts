@@ -15,4 +15,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "xcadey-sdk"
-include(":sdk", ":host", ":sample", ":dashboard-sample", ":development-host")
+include(":sdk", ":host", ":sample", ":dashboard-sample", ":development-host", ":field-test")
