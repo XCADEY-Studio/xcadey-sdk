@@ -7,6 +7,7 @@ import tempfile
 import xml.etree.ElementTree as ET
 
 ASSETS = Path(__file__).resolve().parents[1] / "src/main/assets"
+OVERLAY_ASSETS = Path(__file__).resolve().parents[2] / "sample/src/alpha800/assets/offline-overlay"
 SITES = {
     "shenzhen": ("深圳南山科技园", 22.5535, 113.9460),
     "guangzhou": ("广州越秀", 23.1305, 113.2624),
@@ -83,7 +84,8 @@ def main():
         source = Path(temp) / "guangdong.osm"
         bounds = overlay_bounds()
         create_osm(source, bounds)
-        output = ASSETS / "guangdong-field-test.map"
+        OVERLAY_ASSETS.mkdir(parents=True, exist_ok=True)
+        output = OVERLAY_ASSETS / "guangdong-field-test.map"
         subprocess.run([args.osmosis, "--read-xml", f"file={source}",
                         "--mapfile-writer", f"file={output}", "type=ram",
                         "bbox=" + ",".join(f"{value:.7f}" for value in bounds),

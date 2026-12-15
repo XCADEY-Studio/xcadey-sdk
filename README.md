@@ -10,6 +10,7 @@ buildable Android examples, and an extension template.
 | [SDK 能力说明](doc/SDK能力说明.md) | 接口、授权、运行条件、缺测语义和协议兼容性 |
 | [SDK 使用说明](doc/扩展开发与分发.md) | 安装、接入、生命周期、签名和分发 |
 | [SDK 例程](doc/SDK例程.md) | APK 与源码、操作步骤、预期结果和故障排查 |
+| 文件接口示例 / File API examples | [离线图层和 GPX 导入](doc/文件接口示例.md) · [Offline overlays and GPX import](doc/file-api-examples.md) |
 | [Alpha800 真机验证记录](doc/Alpha800真机验证记录.md) | 七个例程的实测结果、修正和验证范围 |
 
 This Android SDK lets an independently signed extension APK read ride state and
@@ -605,6 +606,9 @@ distance and climb. The result is `OK` when the rider saves it to Courses and
 `CANCELLED` when they decline. GPX waypoints keep their `type` and `sym`, so
 `RideRoute.pois()` works on imported courses. Earlier hosts report
 `UNAVAILABLE` for all four calls.
+
+Walk through install, replace, list, remove and **Course check** with the
+[Alpha800 file API examples](doc/file-api-examples.md).
 
 ## Offer rider shortcuts
 

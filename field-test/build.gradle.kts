@@ -6,6 +6,8 @@ android {
     namespace = "com.xcadey.sdk.fieldtest"
     compileSdk = 36
 
+    sourceSets.getByName("main").assets.srcDir(rootProject.file("sample/src/alpha800/assets"))
+
     defaultConfig {
         applicationId = "com.xcadey.sdk.fieldtest"
         minSdk = 27

@@ -128,6 +128,10 @@ adb shell am start --activity-single-top -n com.xcadey.bike_computer/.MainActivi
 2. 关闭 Alpha800 的 Wi-Fi，保持码表和手机的蓝牙开启。在综合示例中输入手机可访问的 HTTPS 地址，点 **GET**。
 3. 响应中出现 `PHONE` 才表示走了手机中继。`WIFI` 表示由码表直接发出。等待模式超时时，先检查码表是否仍显示手机已连接，再重新请求。验证结束后恢复码表 Wi-Fi。
 
+### 离线地图图层和 GPX 导入
+
+Alpha800 版综合示例包含青色 A、紫色 B 和 **Course check**。按[文件接口示例](文件接口示例.md)启用独立授权，并一步步验证图层与路线。
+
 ## 例程六 · FIT 写入服务
 
 1. Alpha800 启用综合示例和 FIT 写入授权。示例 XML 中的 `fitFile="true"` 让宿主自动启动 `startFit`。
