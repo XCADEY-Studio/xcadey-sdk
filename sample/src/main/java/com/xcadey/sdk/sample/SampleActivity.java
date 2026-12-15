@@ -36,6 +36,7 @@ import com.xcadey.sdk.FitPedalingMetric;
 import com.xcadey.sdk.RideWorkout;
 import com.xcadey.sdk.MapCoordinate;
 import com.xcadey.sdk.MapOverlayChange;
+import com.xcadey.sdk.MapOverlayFile;
 import com.xcadey.sdk.MapPoi;
 import com.xcadey.sdk.OperationResult;
 import com.xcadey.sdk.PoiCategory;
@@ -59,7 +60,10 @@ import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.util.EnumSet;
 import java.util.Arrays;
 import java.util.Collections;
@@ -82,6 +86,8 @@ public final class SampleActivity extends Activity implements XcadeySystem.Liste
             new MapCoordinate(23.1274, 113.2618), new MapCoordinate(23.1274, 113.2659));
     private static final List<String> MAP_STYLE_IDS =
             Arrays.asList("north-icon", "east-icon", "thin-line", "wide-line", "legacy-dot");
+    private static final boolean ALPHA800 = "com.xcadey.bike_computer".equals(BuildConfig.HOST_PACKAGE);
+    private static final String SAMPLE_OVERLAY_ID = "guangdong-ab-demo";
     private boolean fitCheckEnabled;
     private boolean fitCheckWriting;
     private boolean fitCheckEventWritten;
@@ -288,6 +294,7 @@ public final class SampleActivity extends Activity implements XcadeySystem.Liste
         content.addView(connect);
         content.addView(disconnect);
         content.addView(actionText);
+        if (ALPHA800) addFileExamples(content);
         LinearLayout rideControls = new LinearLayout(this);
         addAction(rideControls, "Lap", () -> system.perform(RideAction.MARK_LAP, this::operationFinished));
         addAction(rideControls, "Pause", () -> system.perform(RideAction.PAUSE, this::operationFinished));
@@ -372,12 +379,10 @@ public final class SampleActivity extends Activity implements XcadeySystem.Liste
                         Log.i("XcadeySdkSample", "launchPinDrop=" + result.status());
                         operationFinished(result);
                     }));
-            addAction(places, "Course check", this::importSampleCourse);
-            addAction(places, "Overlay list", () -> system.listMapOverlayFiles(result -> {
-                Log.i("XcadeySdkSample", "listMapOverlayFiles=" + result.status() + " "
-                        + result.mapOverlayFiles().size());
-                operationFinished(result);
-            }));
+            if (!ALPHA800) {
+                addAction(places, "Course check", this::importSampleCourse);
+                addAction(places, "Overlay list", this::listSampleOverlays);
+            }
             content.addView(places);
             content.addView(navigationText);
             content.addView(locationText);
@@ -388,6 +393,78 @@ public final class SampleActivity extends Activity implements XcadeySystem.Liste
         content.setFocusableInTouchMode(true);
         content.requestFocus();
         connect();
+    }
+
+    private void addFileExamples(LinearLayout content) {
+        LinearLayout install = new LinearLayout(this);
+        addAction(install, "Install overlay A", () -> setSampleOverlay("cyan.xml", "Guangdong demo A"));
+        addAction(install, "Replace with B", () -> setSampleOverlay("magenta.xml", "Guangdong demo B"));
+        content.addView(install);
+
+        LinearLayout manage = new LinearLayout(this);
+        addAction(manage, "Overlay list", this::listSampleOverlays);
+        addAction(manage, "Remove overlay", () -> system.removeMapOverlayFile(SAMPLE_OVERLAY_ID,
+                result -> showFileResult("Remove overlay: " + result.status())));
+        content.addView(manage);
+
+        LinearLayout course = new LinearLayout(this);
+        addAction(course, "Course check", this::importSampleCourse);
+        content.addView(course);
+    }
+
+    private void setSampleOverlay(String themeAsset, String label) {
+        File map = null;
+        File theme = null;
+        try {
+            // These three fixtures total less than 24 KiB. Prepare larger files off the UI thread.
+            map = copyOverlayAsset("guangdong-field-test.map");
+            theme = copyOverlayAsset(themeAsset);
+            try (ParcelFileDescriptor mapFd = ParcelFileDescriptor.open(map, ParcelFileDescriptor.MODE_READ_ONLY);
+                 ParcelFileDescriptor themeFd = ParcelFileDescriptor.open(theme, ParcelFileDescriptor.MODE_READ_ONLY)) {
+                // The two buttons use the same ID so theme B replaces A.
+                system.setMapOverlayFile(SAMPLE_OVERLAY_ID, label, mapFd, themeFd,
+                        result -> showFileResult(label + ": " + result.status()));
+            }
+        } catch (IOException failure) {
+            Log.w("XcadeySdkSample", "Unable to prepare sample overlay", failure);
+            showFileResult("Unable to open sample overlay files");
+        } finally {
+            // The SDK has handed the descriptors to Android before returning.
+            if (map != null) map.delete();
+            if (theme != null) theme.delete();
+        }
+    }
+
+    private File copyOverlayAsset(String asset) throws IOException {
+        try (InputStream input = getAssets().open("offline-overlay/" + asset)) {
+            File file = File.createTempFile("sdk-overlay-", ".tmp", getCacheDir());
+            try {
+                Files.copy(input, file.toPath(), StandardCopyOption.REPLACE_EXISTING);
+                return file;
+            } catch (IOException failure) {
+                file.delete();
+                throw failure;
+            }
+        }
+    }
+
+    private void listSampleOverlays() {
+        system.listMapOverlayFiles(result -> {
+            StringBuilder message = new StringBuilder("Overlay list: ").append(result.status());
+            if (result.status() == OperationResult.Status.OK) {
+                List<MapOverlayFile> files = result.mapOverlayFiles();
+                message.append(" · ").append(files.size());
+                for (MapOverlayFile file : files) {
+                    message.append("\n").append(file.id()).append(" · ").append(file.label());
+                }
+            }
+            showFileResult(message.toString());
+        });
+    }
+
+    private void showFileResult(String message) {
+        actionText.setText(message);
+        Log.i("XcadeySdkSample", message);
     }
 
     private void checkRadios() {
@@ -429,8 +506,7 @@ public final class SampleActivity extends Activity implements XcadeySystem.Liste
         }
         try (ParcelFileDescriptor file = ParcelFileDescriptor.open(course, ParcelFileDescriptor.MODE_READ_ONLY)) {
             system.importCourse(null, file, result -> {
-                Log.i("XcadeySdkSample", "importCourse=" + result.status());
-                operationFinished(result);
+                showFileResult("importCourse=" + result.status());
             });
         } catch (IOException failed) {
             Log.w("XcadeySdkSample", "importCourse", failed);

@@ -23,7 +23,7 @@ package="$staging/$bundle"
 mkdir -p "$package"/{doc,gradle,maven/com/xcadey/xcadey-sdk,samples,template/gradle,sample,dashboard-sample}
 
 cp README.md RELEASE_NOTES{,.zh-CN}.md RELEASE_CHECKLIST{,.zh-CN}.md "$package/"
-cp doc/{SDK能力说明,扩展开发与分发,SDK例程,Alpha800真机验证记录}.md "$package/doc/"
+cp doc/{SDK能力说明,扩展开发与分发,SDK例程,Alpha800真机验证记录,文件接口示例,file-api-examples}.md "$package/doc/"
 cp sample/build/outputs/apk/alpha800/debug/sample-alpha800-debug.apk "$package/samples/"
 cp sample/build/outputs/apk/development/debug/sample-development-debug.apk "$package/samples/"
 cp dashboard-sample/build/outputs/apk/debug/dashboard-sample-debug.apk "$package/samples/"

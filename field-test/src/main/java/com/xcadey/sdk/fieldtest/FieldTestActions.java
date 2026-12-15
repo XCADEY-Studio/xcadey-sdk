@@ -49,8 +49,10 @@ final class FieldTestActions {
             File second = null;
             try {
                 if (action == Action.INSTALL || action == Action.REPLACE) {
-                    first = stage(app, "guangdong-field-test.map", null, Wire.MAX_MAP_OVERLAY_FILE_BYTES);
-                    second = stage(app, action == Action.INSTALL ? "cyan.xml" : "magenta.xml", null, Wire.MAX_MAP_THEME_BYTES);
+                    first = stage(app, "offline-overlay/guangdong-field-test.map", null,
+                            Wire.MAX_MAP_OVERLAY_FILE_BYTES);
+                    String theme = action == Action.INSTALL ? "cyan.xml" : "magenta.xml";
+                    second = stage(app, "offline-overlay/" + theme, null, Wire.MAX_MAP_THEME_BYTES);
                 } else if (action == Action.IMPORT) {
                     first = stage(app, course, uri, Wire.MAX_COURSE_BYTES);
                 }
