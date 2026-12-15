@@ -12,6 +12,7 @@ buildable Android examples, and an extension template.
 | [SDK 例程](doc/SDK例程.md) | APK 与源码、操作步骤、预期结果和故障排查 |
 | 文件接口示例 / File API examples | [离线图层和 GPX 导入](doc/文件接口示例.md) · [Offline overlays and GPX import](doc/file-api-examples.md) |
 | [Alpha800 真机验证记录](doc/Alpha800真机验证记录.md) | 七个例程的实测结果、修正和验证范围 |
+| [Contributing / 参与贡献](CONTRIBUTING.md) | 分享扩展想法、报告问题、构建测试和提交 PR |
 
 This Android SDK lets an independently signed extension APK read ride state and
 add numeric or graphical fields to an Alpha800 ride page. Protocol 1.13 adds
