@@ -1,14 +1,20 @@
-# XCADEY SDK 0.1.0-rc.1 发布说明
+# XCADEY SDK 0.1.0-rc.2 发布说明
 
-**本地发布候选 · 2026-12-09** · [English](RELEASE_NOTES.md)
+**发布候选 · 2026-12-15** · [English](RELEASE_NOTES.md)
 
 | 项目 | 值 |
 | --- | --- |
-| Maven 坐标 | `com.xcadey:xcadey-sdk:0.1.0-rc.1` |
-| 宿主协议 | 1.58 |
+| Maven 坐标 | `com.xcadey:xcadey-sdk:0.1.0-rc.2` |
+| 宿主协议 | 1.59 |
 | 扩展最低系统版本 | Android 8.1（API 27） |
 | 随包项目构建环境 | JDK 17 或更新版本、Android SDK Platform 36、Gradle Wrapper 8.14、Android Gradle Plugin 8.11.1 |
-| 本地分发文件 | `xcadey-sdk-0.1.0-rc.1.zip` 及同名 `.sha256` 校验文件 |
+| 开发者包 | `xcadey-sdk-0.1.0-rc.2.zip` 及同名 `.sha256` 校验文件 |
+
+## 协议 1.59 新增能力
+
+- 获得离线地图图层授权的扩展可以安装、替换、查询和移除 Mapsforge 图层。已安装图层离线可用，显示在底图上方、导航路线和骑行轨迹下方。
+- 获得路线导入授权的扩展可在骑行前提交 GPX。骑手预览路线信息后决定是否保存到收藏，扩展通过回调获取结果。
+- 新接口要求 Alpha800 宿主支持协议 1.59 并已授予相应权限。旧宿主返回 `UNAVAILABLE`。
 
 ## 候选内容
 
@@ -18,7 +24,7 @@
 
 ## 接入和兼容
 
-- 已接入预览版的项目，将 Maven 仓库指向候选包的 `maven/`，并将依赖版本改为 `0.1.0-rc.1`。新项目可直接构建 `template/`，其 SDK 依赖与示例 APK 版本名均为候选版本。
+- 已接入预览版的项目，将 Maven 仓库指向候选包的 `maven/`，并将依赖版本改为 `0.1.0-rc.2`。新项目可直接构建 `template/`，其 SDK 依赖与示例 APK 版本名均为候选版本。
 - Alpha800 需运行集成 XCADEY SDK 的宿主。各项能力受最低宿主协议、骑手授权和当前骑行状态约束。扩展应处理 `UNAVAILABLE`、`DENIED` 和缺测值。Alpha800 首版关闭外部扩展传感器输入，读取宿主已采集或配对的传感器数据使用相应授权。 [SDK 能力说明](doc/SDK能力说明.md)
 - 单项指标订阅和整组实时事件监听共用同一扩展的四个监听名额。综合示例提供分开的日出日落与心率储备模式。普通模式打印 GPS 定位采样时间、骑行均速及路线到达状态，便于核对有效航向、椭球高和预计到达。
 - 手机中继需要已配对并连接的兼容版 XCADEY Connect 和可用的手机网络。验证中继时查看 HTTP 回调的 `PHONE` 路径。 [扩展开发与分发](doc/扩展开发与分发.md)
@@ -27,4 +33,4 @@
 
 `dev.58` 已在 Alpha800 3.2.12（261208）上验证七个例程，包含 FIT 导出解码和仪表盘同签名更新。补测在同一台 Alpha800 上通过受控 GPS 回放验证航向、椭球高和预计到达，并使用实际配对的 Android 手机验证中继。验收范围和测量结果见真机记录。 [Alpha800 真机验证记录](doc/Alpha800真机验证记录.md)
 
-候选构建与交付检查使用独立的中英文验收清单。当前交付阶段为本地验收，对外发布需单独确认。 [中文验收清单](RELEASE_CHECKLIST.zh-CN.md) · [English checklist](RELEASE_CHECKLIST.md)
+在 Alpha800 3.2.12（261214）上验证了断网重启、图层替换与撤权，以及保留图层时偏航回接和骑行轨迹的保留。GPX 验证包含保存、取消、重复文件、损坏文件、骑行中发起请求，以及 XCADEY Connect 下发后在码表打开预览。候选构建与交付检查见验收清单。 [中文验收清单](RELEASE_CHECKLIST.zh-CN.md) · [English checklist](RELEASE_CHECKLIST.md)

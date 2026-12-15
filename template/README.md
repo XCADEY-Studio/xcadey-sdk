@@ -3,7 +3,7 @@
 This standalone project provides a ride timer field, displays the host and
 ride state, and lets the rider add a FIT marker during a ride. It uses Java and
 declares Android 8.1 (API 27) as the minimum. The SDK APIs also work from Kotlin.
-This template builds against `com.xcadey:xcadey-sdk:0.1.0-rc.1`.
+This template builds against `com.xcadey:xcadey-sdk:0.1.0-rc.2`.
 
 1. Install JDK 17 and Android SDK Platform 36. Set `ANDROID_HOME` or use Android
    Studio to select your local Android SDK.

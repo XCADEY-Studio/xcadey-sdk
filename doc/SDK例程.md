@@ -9,7 +9,7 @@
 
 ## 构建和选择 APK
 
-在发布候选包（`0.1.0-rc.1`）或 SDK 源码根目录运行。构建环境为 JDK 17 或更新版本及 Android SDK Platform 36，Windows 将 `./gradlew` 换成 `gradlew.bat`。
+在发布候选包（`0.1.0-rc.2`）或 SDK 源码根目录运行。构建环境为 JDK 17 或更新版本及 Android SDK Platform 36，Windows 将 `./gradlew` 换成 `gradlew.bat`。
 
 ```sh
 ./gradlew :sample:assembleAlpha800Debug :sample:assembleDevelopmentDebug :dashboard-sample:assembleDebug

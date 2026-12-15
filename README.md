@@ -1,6 +1,6 @@
 # XCADEY SDK for Alpha800
 
-Release candidate **0.1.0-rc.1** for host protocol **1.58** includes the SDK library,
+Release candidate **0.1.0-rc.2** for host protocol **1.59** includes the SDK library,
 buildable Android examples, and an extension template.
 
 | 开发者资料 | 内容 |
@@ -49,7 +49,7 @@ The public API works from Java or Kotlin. Android 8.1
 
 To try the release candidate locally, unpack the distribution ZIP and
 build the bundled [template](template/README.md). It resolves
-`com.xcadey:xcadey-sdk:0.1.0-rc.1` from the bundled Maven repository. The
+`com.xcadey:xcadey-sdk:0.1.0-rc.2` from the bundled Maven repository. The
 [integration and release guide](doc/扩展开发与分发.md) covers setup, FIT and signing.
 
 ## Build
@@ -65,7 +65,7 @@ From an SDK source checkout, build the library and development host with:
 
 The developer library is `sdk/build/outputs/aar/sdk-release.aar`. The
 `publishReleasePublicationToMavenLocal` task publishes
-`com.xcadey:xcadey-sdk:0.1.0-rc.1` locally for development.
+`com.xcadey:xcadey-sdk:0.1.0-rc.2` locally for development.
 
 ## Run the sample
 
