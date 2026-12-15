@@ -56,6 +56,7 @@ final class ExtensionCourseImport {
                     return;
                 }
                 course.file = copy;
+                course.suggestedName = suggested;
                 done.accept(Status.OK, course);
             } catch (IOException failed) {
                 if (copy != null) copy.delete();
@@ -159,6 +160,7 @@ final class ExtensionCourseImport {
 
     static final class Course {
         String name;
+        String suggestedName;
         int points;
         int waypoints;
         double distanceMeters;
@@ -170,6 +172,7 @@ final class ExtensionCourseImport {
             Bundle payload = new Bundle();
             payload.putString("file", file.getAbsolutePath());
             payload.putString("name", name);
+            payload.putString("suggestedName", suggestedName);
             payload.putDouble("distanceMeters", distanceMeters);
             payload.putDouble("ascentMeters", ascentMeters);
             payload.putInt("points", points);

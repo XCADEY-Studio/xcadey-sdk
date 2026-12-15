@@ -118,6 +118,8 @@ public final class ExtensionManagement {
         NAVIGATION("map", R.string.xcadey_host_navigation, Scope.RIDE_NAVIGATION),
         MAP_ZOOM("map", R.string.xcadey_host_map_zoom, Scope.MAP_ZOOM),
         MAP("map", R.string.xcadey_host_map, Wire.PERMISSION_MAP),
+        OFFLINE_OVERLAYS("map", R.string.xcadey_host_offline_overlays, Wire.PERMISSION_OFFLINE_OVERLAYS),
+        IMPORT_COURSE("map", R.string.xcadey_host_import_course, Wire.PERMISSION_IMPORT_COURSE),
         SAVED_POIS("map", R.string.xcadey_host_pois, Scope.SAVED_POIS),
         EXTENSION_SENSORS("device", R.string.xcadey_host_extension_sensors, Wire.PERMISSION_EXTENSION_SENSORS),
         RADIOS("device", R.string.xcadey_host_radios, Wire.PERMISSION_RADIOS),

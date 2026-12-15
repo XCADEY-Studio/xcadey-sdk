@@ -20,6 +20,8 @@
     <string name="xcadey_host_location">Allow access to ride location</string>
     <string name="xcadey_host_navigation">Allow access to ride navigation, routes and map zoom</string>
     <string name="xcadey_host_map_zoom">Allow reading the ride map zoom level</string>
+    <string name="xcadey_host_offline_overlays">Allow installing offline map overlays</string>
+    <string name="xcadey_host_import_course">Allow asking to save GPX courses</string>
     <string name="xcadey_host_map">Allow map controls and overlays</string>
     <string name="xcadey_host_extension_sensors">Allow extension sensors</string>
     <string name="xcadey_host_radios">Allow Bluetooth and ANT resource requests</string>

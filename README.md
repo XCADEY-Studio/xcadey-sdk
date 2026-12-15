@@ -578,16 +578,17 @@ Use the `MapPoi` overload with a `PoiCategory` and optional cumulative distances
 to show category and position information in an extension marker's detail popup.
 This overload reports `UNAVAILABLE` on earlier hosts when it carries new data.
 
-Protocol 1.59 adds offline map overlay files under the map-control grant. Call
+Protocol 1.59 adds offline map overlay files under a separate offline-overlay grant. Call
 `setMapOverlayFile(id, label, mapFile, renderTheme, callback)` with read-only
 `ParcelFileDescriptor`s for a Mapsforge map (versions 3 to 5) and its render
-theme. The host copies both files, so the overlay keeps working offline and
+theme. Use descriptors for regular files. The host copies both files, so the overlay keeps working offline and
 while the extension isn't running, and draws it in its own transparent layer
 above the base map. Reusing an ID replaces that overlay. Use
 `removeMapOverlayFile(id, callback)` and `listMapOverlayFiles(callback)`, which
 reports `OperationResult.mapOverlayFiles()`. The host refuses themes with a
 DOCTYPE or symbols outside `jar:` and `assets:` (`INVALID_REQUEST`), maps over
-256 MB, themes over 1 MB and a ninth overlay (`TOO_LARGE`). Overlays are
+256 MiB, themes over 1 MiB, a ninth installed overlay on the device or
+more than 512 MiB of installed overlay data (`TOO_LARGE`). Overlays are
 deleted when the rider revokes the grant or removes the extension.
 
 ```java
@@ -598,7 +599,8 @@ try (ParcelFileDescriptor map = ParcelFileDescriptor.open(mapFile, ParcelFileDes
 ```
 
 The same protocol adds `importCourse(suggestedName, gpxCourse, callback)` while
-no ride is active. The host reads the GPX track or route and shows its name,
+no ride is active, with the separate course-import grant. GPX files are limited to 5 MiB.
+The host reads the GPX track or route and shows its name,
 distance and climb. The result is `OK` when the rider saves it to Courses and
 `CANCELLED` when they decline. GPX waypoints keep their `type` and `sym`, so
 `RideRoute.pois()` works on imported courses. Earlier hosts report

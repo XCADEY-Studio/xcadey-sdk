@@ -1,16 +1,22 @@
 package com.xcadey.sdk.host;
 
 import static org.junit.Assert.assertEquals;
+import static org.robolectric.Shadows.shadowOf;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
+import android.content.ComponentName;
 import android.content.Context;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.ParcelFileDescriptor;
 
 import com.xcadey.sdk.OperationResult.Status;
+import com.xcadey.sdk.RideState;
+import com.xcadey.sdk.internal.IOperationResult;
 import com.xcadey.sdk.internal.Wire;
 
 import org.junit.Test;
@@ -24,10 +30,16 @@ import java.io.DataOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.lang.reflect.Field;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.util.ArrayDeque;
+import java.util.Collections;
+import java.util.Queue;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -164,6 +176,39 @@ public final class ExtensionMapFilesTest {
         assertNull(ExtensionCourseImport.read(stream("<!DOCTYPE gpx [<!ENTITY x \"y\">]><gpx/>"), null));
     }
 
+    @Test
+    public void aTimedOutOperationKeepsItsPreviouslyInstalledOverlay() throws Exception {
+        Context context = RuntimeEnvironment.getApplication();
+        Looper looper = Looper.getMainLooper();
+        ExtensionOperations operations = new ExtensionOperations(context, new Handler(looper),
+                (entry, permission) -> true, () -> null, () -> RideState.IDLE, () -> null, null);
+        ExtensionCatalog.Entry owner = new ExtensionCatalog.Entry(
+                new ComponentName("example.timeout", "Extension"), 42, "timeout",
+                "Timeout", "certificate", Collections.emptyMap());
+        assertEquals(Status.OK, store(operations.mapFiles, owner.packageName(), "trails", "Original", map(5, 0)));
+
+        Queue<Runnable> queue = new ArrayDeque<>();
+        Field io = ExtensionMapFiles.class.getDeclaredField("io");
+        io.setAccessible(true);
+        io.set(operations.mapFiles, (Executor) queue::add);
+        Bundle replacement = new Bundle();
+        replacement.putString("id", "trails");
+        replacement.putString("label", "Replacement");
+        replacement.putParcelable("map", open(map(4, 0)));
+        replacement.putParcelable("theme", open(file(THEME)));
+        AtomicReference<Integer> status = new AtomicReference<>();
+        operations.perform(owner, Wire.SET_MAP_OVERLAY_FILE, replacement, new IOperationResult.Stub() {
+            @Override public void onComplete(int result, Bundle data) { status.set(result); }
+        });
+
+        shadowOf(looper).idleFor(Duration.ofSeconds(32));
+        assertEquals(Integer.valueOf(Status.TIMEOUT.wireValue()), status.get());
+        queue.remove().run();
+        shadowOf(looper).idle();
+        queue.remove().run();
+        assertEquals("Original", operations.mapFiles.list(owner.packageName()).getStringArray("labels")[0]);
+    }
+
     private static Status store(ExtensionMapFiles files, String owner, String id, String label, File map)
             throws Exception {
         AtomicReference<Status> status = new AtomicReference<>();
@@ -185,7 +230,7 @@ public final class ExtensionMapFilesTest {
         payload.putParcelable("theme", open(file(THEME)));
         CountDownLatch done = new CountDownLatch(1);
         AtomicReference<ExtensionMapFiles.Staged> result = new AtomicReference<>();
-        files.stage(owner, payload, (outcome, staged) -> {
+        files.stage(owner, payload, (mapFile, theme) -> true, (outcome, staged) -> {
             status.set(outcome);
             result.set(staged);
             done.countDown();

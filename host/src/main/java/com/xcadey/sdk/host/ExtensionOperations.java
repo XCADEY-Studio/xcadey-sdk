@@ -91,11 +91,13 @@ final class ExtensionOperations {
             case Wire.UPDATE_MAP_OVERLAYS:
             case Wire.LAUNCH_PIN_DROP:
             case Wire.LAUNCH_CLASSIFIED_PIN_DROP:
+                return Wire.PERMISSION_MAP;
             case Wire.SET_MAP_OVERLAY_FILE:
             case Wire.REMOVE_MAP_OVERLAY_FILE:
             case Wire.LIST_MAP_OVERLAY_FILES:
+                return Wire.PERMISSION_OFFLINE_OVERLAYS;
             case Wire.IMPORT_COURSE:
-                return Wire.PERMISSION_MAP;
+                return Wire.PERMISSION_IMPORT_COURSE;
             case Wire.WRITE_FIT_RECORD:
             case Wire.WRITE_FIT_SESSION:
             case Wire.WRITE_FIT_EVENT:
@@ -149,7 +151,7 @@ final class ExtensionOperations {
                 : kind == Wire.HTTP_REQUEST || kind == Wire.SET_MAP_OVERLAY_FILE ? 31_000 : 4_000);
 
         try {
-            if (permission == Wire.PERMISSION_MAP && !validMapPayload(kind, payload)) {
+            if ((permission == Wire.PERMISSION_MAP || Wire.isMapFileAction(kind)) && !validMapPayload(kind, payload)) {
                 finish(request, Status.INVALID_REQUEST, null);
                 return;
             }
@@ -307,7 +309,9 @@ final class ExtensionOperations {
     private void mapFile(Pending request, int kind, Bundle payload) {
         String owner = request.identity.packageName();
         if (kind == Wire.SET_MAP_OVERLAY_FILE) {
-            mapFiles.stage(owner, payload, (status, staged) -> main.post(() -> {
+            ExtensionOperationUi bridge = ui.get();
+            mapFiles.stage(owner, payload, (map, theme) -> bridge == null || bridge.validateOfflineOverlay(map, theme),
+                    (status, staged) -> main.post(() -> {
                 if (staged == null) {
                     finish(request, status, null);
                 } else if (pending.get(request.callback.asBinder()) != request) {
@@ -353,11 +357,38 @@ final class ExtensionOperations {
             return;
         }
         request.cancel = course.file::delete;
-        recipient.perform(Wire.IMPORT_COURSE, request.identity.packageName(), request.identity.label,
-                course.describe(), decision -> {
+        try {
+            Runnable dismiss = recipient.offerCourse(request.identity.packageName(), request.identity.label,
+                    course.describe(), commit -> {
+                        if (pending.get(request.callback.asBinder()) != request) return;
+                        Status decision = Status.FAILED;
+                        try {
+                            if (!authorized.test(request.identity, request.permission)) decision = Status.DENIED;
+                            else if (rideState.get() != RideState.IDLE) decision = Status.INVALID_STATE;
+                            else decision = commit.get();
+                        } catch (RuntimeException failed) {
+                            // The application's final commit failed.
+                        } finally {
+                            course.file.delete();
+                            finish(request, decision, null);
+                        }
+                    });
+            request.cancel = () -> {
+                try {
+                    dismiss.run();
+                } finally {
                     course.file.delete();
-                    finish(request, decision, null);
-                });
+                }
+            };
+        } catch (RuntimeException failed) {
+            stop(request, Status.FAILED);
+        }
+    }
+
+    void cancelCourseImports() {
+        for (Pending request : new ArrayList<>(pending.values())) {
+            if (request.permission == Wire.PERMISSION_IMPORT_COURSE) stop(request, Status.INVALID_STATE);
+        }
     }
 
     void setBeepAllowed(boolean allowed) {
