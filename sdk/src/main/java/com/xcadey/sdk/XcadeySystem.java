@@ -320,7 +320,7 @@ public final class XcadeySystem {
     /**
      * Installs or replaces an offline Mapsforge overlay (map file v3-v5 plus its render theme) drawn above the
      * base map. The host copies both files, so the overlay stays available offline and while this extension is
-     * not running. Reusing an ID replaces that overlay. Requires the map grant and protocol 1.59. The
+     * not running. Reusing an ID replaces that overlay. Requires the offline overlay grant and protocol 1.59. The
      * descriptors are only read during the call; this method closes neither.
      */
     public Operation setMapOverlayFile(String id, String label, ParcelFileDescriptor mapFile,
@@ -358,7 +358,7 @@ public final class XcadeySystem {
 
     /**
      * Offers a GPX course to the rider. The host shows its name, distance and climb; the result is OK when the
-     * rider saves it to Courses and CANCELLED when they decline. Only while no ride is active. Requires the map
+     * rider saves it to Courses and CANCELLED when they decline. Only while no ride is active. Requires the course import
      * grant and protocol 1.59. The descriptor is only read during the call; this method doesn't close it.
      */
     public Operation importCourse(String suggestedName, ParcelFileDescriptor gpxCourse,

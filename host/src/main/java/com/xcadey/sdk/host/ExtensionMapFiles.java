@@ -30,6 +30,7 @@ import java.util.Map;
 import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
 import java.util.function.BiConsumer;
+import java.util.function.BiPredicate;
 import java.util.function.Predicate;
 
 /**
@@ -42,6 +43,7 @@ final class ExtensionMapFiles {
     static final String THEME = "theme.xml";
     private static final String LABEL = "label";
     private static final byte[] MAGIC = "mapsforge binary OSM".getBytes(StandardCharsets.US_ASCII);
+    private static final long MAX_INSTALLED_BYTES = 512L * 1024 * 1024;
     private final File root;
     private final Executor io = Executors.newSingleThreadExecutor();
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -49,23 +51,60 @@ final class ExtensionMapFiles {
 
     ExtensionMapFiles(Context context) {
         root = new File(context.getFilesDir(), "extension-map-overlays");
+        recoverInterruptedReplacements();
+    }
+
+    /** Restore the previous version if the process stopped between the two renames. */
+    private void recoverInterruptedReplacements() {
+        File[] owners = root.listFiles(File::isDirectory);
+        if (owners == null) return;
+        for (File owner : owners) {
+            if (owner.getName().startsWith(".")) {
+                io.execute(() -> delete(owner));
+                continue;
+            }
+            File[] abandoned = owner.listFiles(file -> file.isDirectory() && file.getName().startsWith("."));
+            if (abandoned == null) continue;
+            for (File file : abandoned) {
+                String name = file.getName();
+                if (name.endsWith(".previous")) {
+                    int nonce = name.lastIndexOf('.', name.length() - ".previous".length() - 1);
+                    if (nonce > 1) {
+                        File target = new File(owner, name.substring(1, nonce));
+                        if (!target.exists() && file.renameTo(target)) continue;
+                        if (!target.exists()) continue;
+                    }
+                }
+                io.execute(() -> delete(file));
+            }
+        }
     }
 
     static boolean validRequest(int kind, Bundle payload) {
         switch (kind) {
             case Wire.SET_MAP_OVERLAY_FILE:
                 return Wire.validMapOverlayId(payload.getString("id")) && validText(payload.getString("label"), 64)
-                        && payload.getParcelable("map") instanceof ParcelFileDescriptor
-                        && payload.getParcelable("theme") instanceof ParcelFileDescriptor;
+                        && readableFile(payload.get("map"))
+                        && readableFile(payload.get("theme"));
             case Wire.REMOVE_MAP_OVERLAY_FILE:
                 return Wire.validMapOverlayId(payload.getString("id"));
             case Wire.LIST_MAP_OVERLAY_FILES:
                 return true;
             case Wire.IMPORT_COURSE:
                 return validText(payload.getString("name"), 80)
-                        && payload.getParcelable("course") instanceof ParcelFileDescriptor;
+                        && readableFile(payload.get("course"));
             default:
                 return false;
+        }
+    }
+
+    private static boolean readableFile(Object value) {
+        if (!(value instanceof ParcelFileDescriptor)) return false;
+        ParcelFileDescriptor descriptor = (ParcelFileDescriptor) value;
+        try {
+            return descriptor.getStatSize() >= 0;
+        } catch (IllegalStateException invalid) {
+            return false;
         }
     }
 
@@ -90,7 +129,7 @@ final class ExtensionMapFiles {
      * until {@link #commit} runs on the main thread; {@link #discard} drops the copy and keeps any previous
      * overlay with that ID.
      */
-    void stage(String owner, Bundle payload, BiConsumer<Status, Staged> done) {
+    void stage(String owner, Bundle payload, BiPredicate<File, File> validate, BiConsumer<Status, Staged> done) {
         String id = payload.getString("id");
         String label = payload.getString("label");
         ParcelFileDescriptor map = payload.getParcelable("map");
@@ -116,11 +155,12 @@ final class ExtensionMapFiles {
                     status = Status.TOO_LARGE;
                     return;
                 }
-                if (!mapsforgeFile(mapFile) || !safeTheme(themeFile)) {
+                if (!mapsforgeFile(mapFile) || !safeTheme(themeFile) || !validate.test(mapFile, themeFile)) {
                     status = Status.INVALID_REQUEST;
                     return;
                 }
                 write(new File(staging, LABEL), label == null || label.trim().isEmpty() ? id : label.trim());
+                write(new File(staging, "revision"), staging.getName());
                 staged = new Staged(owner, id, staging, size);
                 status = Status.OK;
             } catch (IOException failed) {
@@ -137,7 +177,7 @@ final class ExtensionMapFiles {
     /** Main thread: swaps a staged overlay in, replacing the same ID. Returns OK, TOO_LARGE or FAILED. */
     Status commit(Staged staged) {
         File folder = new File(root, staged.owner);
-        if (count(folder, staged.id) >= Wire.MAX_MAP_OVERLAY_FILES) {
+        if (!withinDeviceQuota(staged)) {
             discard(staged);
             return Status.TOO_LARGE;
         }
@@ -156,6 +196,21 @@ final class ExtensionMapFiles {
         if (replacing) io.execute(() -> delete(previous));
         changed();
         return Status.OK;
+    }
+
+    private boolean withinDeviceQuota(Staged staged) {
+        File[] owners = root.listFiles(File::isDirectory);
+        long bytes = staged.bytes + new File(staged.folder, THEME).length();
+        int count = 1;
+        if (owners != null) for (File owner : owners) {
+            if (owner.getName().startsWith(".")) continue;
+            for (File overlay : overlays(owner)) {
+                if (owner.getName().equals(staged.owner) && overlay.getName().equals(staged.id)) continue;
+                count++;
+                bytes += new File(overlay, MAP).length() + new File(overlay, THEME).length();
+            }
+        }
+        return count <= Wire.MAX_MAP_OVERLAY_FILES && bytes <= MAX_INSTALLED_BYTES;
     }
 
     /** Drops a staged copy that won't be used, for example after its request timed out. */
@@ -180,20 +235,21 @@ final class ExtensionMapFiles {
     /** Removes one overlay; returns whether it existed. Main thread. */
     boolean remove(String owner, String id) {
         File target = new File(new File(root, owner), id);
-        boolean existed = new File(target, MAP).isFile();
-        delete(target);
-        if (existed) changed();
-        return existed;
+        if (!new File(target, MAP).isFile()) return false;
+        File retired = new File(root, "." + owner + "." + System.nanoTime() + ".retired");
+        if (!target.renameTo(retired)) return false;
+        io.execute(() -> delete(retired));
+        changed();
+        return true;
     }
 
-    /** Removes every overlay of an extension that lost the map grant or was uninstalled. */
+    /** Removes every overlay of an extension that lost the offline overlay grant or was uninstalled. */
     void clear(String owner) {
         File folder = new File(root, owner);
         if (!folder.exists()) return;
-        io.execute(() -> {
-            delete(folder);
-            changed();
-        });
+        File retired = new File(root, "." + owner + "." + System.nanoTime() + ".retired");
+        if (folder.renameTo(retired)) io.execute(() -> delete(retired));
+        changed();
     }
 
     Bundle list(String owner) {
@@ -226,7 +282,7 @@ final class ExtensionMapFiles {
         if (owners == null) return described;
         Arrays.sort(owners);
         for (File owner : owners) {
-            if (!allowed.test(owner.getName())) continue;
+            if (owner.getName().startsWith(".") || !allowed.test(owner.getName())) continue;
             for (File overlay : overlays(owner)) {
                 Map<String, Object> item = new HashMap<>();
                 item.put("owner", owner.getName());
@@ -235,6 +291,7 @@ final class ExtensionMapFiles {
                 item.put("mapPath", new File(overlay, MAP).getAbsolutePath());
                 item.put("themePath", new File(overlay, THEME).getAbsolutePath());
                 item.put("updatedMillis", new File(overlay, MAP).lastModified());
+                item.put("revision", read(new File(overlay, "revision"), ""));
                 described.add(item);
             }
         }

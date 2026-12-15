@@ -91,6 +91,8 @@ public final class Wire {
     public static final int PERMISSION_READ_FIELD_STREAMS = 2048;
     public static final int PERMISSION_PUBLISH_NAMED_FIELDS = 4096;
     public static final int PERMISSION_READ_NAMED_FIELDS = 8192;
+    public static final int PERMISSION_OFFLINE_OVERLAYS = 16384;
+    public static final int PERMISSION_IMPORT_COURSE = 32768;
     public static final int MAX_NAMED_FIELD_VALUES = 8;
     public static final int NAMED_FIELD_INTERVAL_MS = 200;
     public static final String NAMED_FIELD_PATTERN = "[a-z][a-z0-9_-]{0,63}";
@@ -188,7 +190,7 @@ public final class Wire {
     public static final long MAX_MAP_OVERLAY_FILE_BYTES = 256L * 1024 * 1024;
     public static final int MAX_MAP_THEME_BYTES = 1024 * 1024;
     public static final int MAX_MAP_OVERLAY_FILES = 8;
-    public static final int MAX_COURSE_BYTES = 10 * 1024 * 1024;
+    public static final int MAX_COURSE_BYTES = 5 * 1024 * 1024;
     public static final String HOST_PACKAGE = "com.xcadey.bike_computer";
     public static final String HOST_SERVICE = "com.xcadey.sdk.host.XcadeyHostService";
     public static final String HOST_ACTION = "com.xcadey.sdk.action.HOST";

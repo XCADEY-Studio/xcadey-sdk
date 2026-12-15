@@ -77,9 +77,11 @@ public final class ExtensionOperationStateTest {
     }
 
     @Test
-    public void mapFilesUseTheMapGrantAndCourseImportWaitsForAnIdleRide() {
+    public void fileOperationsUseSeparateGrantsAndCourseImportWaitsForAnIdleRide() {
         for (int operation = Wire.SET_MAP_OVERLAY_FILE; operation <= Wire.IMPORT_COURSE; operation++) {
-            assertEquals(Wire.PERMISSION_MAP, ExtensionOperations.permission(operation));
+            int expected = operation == Wire.IMPORT_COURSE
+                    ? Wire.PERMISSION_IMPORT_COURSE : Wire.PERMISSION_OFFLINE_OVERLAYS;
+            assertEquals(expected, ExtensionOperations.permission(operation));
             assertTrue(Wire.isMapFileAction(operation));
         }
         assertTrue(ExtensionOperations.rideAllows(Wire.SET_MAP_OVERLAY_FILE, RideState.RECORDING));
